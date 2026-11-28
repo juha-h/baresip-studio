@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -50,6 +53,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,8 +64,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -421,34 +423,48 @@ private fun AccountContent(
         }
     }
 
-    @Suppress("DEPRECATION")
     @Composable
     fun AuthPass() {
         val authenticationPasswordTitle = stringResource(R.string.authentication_password)
         val authenticationPasswordHelp = stringResource(R.string.authentication_password_help)
         val showPassword = remember { mutableStateOf(false) }
+        val authPass by viewModel.authPass.collectAsState()
+        val passwordState = remember { TextFieldState() }
+
+        LaunchedEffect(authPass) {
+            if (passwordState.text.toString() != authPass) {
+                passwordState.edit {
+                    replace(0, length, authPass)
+                }
+            }
+        }
+
+        LaunchedEffect(passwordState) {
+            snapshotFlow { passwordState.text.toString() }
+                .collect { viewModel.authPass.value = it }
+        }
+
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp, start = 16.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
-            val authPass by viewModel.authPass.collectAsState()
-            OutlinedTextField(
-                value = authPass,
+            OutlinedSecureTextField(
+                state = passwordState,
                 placeholder = { Text(authenticationPasswordTitle) },
-                onValueChange = { viewModel.authPass.value = it },
-                singleLine = true,
-                visualTransformation = if (showPassword.value)
-                    VisualTransformation.None
-                else
-                    PasswordVisualTransformation(),
+                textObfuscationMode = if (showPassword.value) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.Hidden
+                },
                 trailingIcon = {
                     IconButton(onClick = { showPassword.value = !showPassword.value }) {
                         Icon(
-                            imageVector = if (showPassword.value)
+                            imageVector = if (showPassword.value) {
                                 Icons.Filled.Visibility
-                            else
-                                Icons.Filled.VisibilityOff,
+                            } else {
+                                Icons.Filled.VisibilityOff
+                            },
                             contentDescription = "Visibility",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -834,34 +850,48 @@ private fun AccountContent(
         }
     }
 
-    @Suppress("DEPRECATION")
     @Composable
     fun StunPass() {
         val stunPasswordTitle = stringResource(R.string.stun_password)
         val stunPasswordHelp = stringResource(R.string.stun_password_help)
         val showPassword = remember { mutableStateOf(false) }
+        val stunPass by viewModel.stunPass.collectAsState()
+        val passwordState = remember { TextFieldState() }
+
+        LaunchedEffect(stunPass) {
+            if (passwordState.text.toString() != stunPass) {
+                passwordState.edit {
+                    replace(0, length, stunPass)
+                }
+            }
+        }
+
+        LaunchedEffect(passwordState) {
+            snapshotFlow { passwordState.text.toString() }
+                .collect { viewModel.stunPass.value = it }
+        }
+
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
-            val stunPass by viewModel.stunPass.collectAsState()
-            OutlinedTextField(
-                value = stunPass,
+            OutlinedSecureTextField(
+                state = passwordState,
                 placeholder = { Text(stunPasswordTitle) },
-                onValueChange = { viewModel.stunPass.value = it },
-                singleLine = true,
-                visualTransformation = if (showPassword.value)
-                    VisualTransformation.None
-                else
-                    PasswordVisualTransformation(),
+                textObfuscationMode = if (showPassword.value) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.Hidden
+                },
                 trailingIcon = {
                     IconButton(onClick = { showPassword.value = !showPassword.value }) {
                         Icon(
-                            imageVector = if (showPassword.value)
+                            imageVector = if (showPassword.value) {
                                 Icons.Filled.Visibility
-                            else
-                                Icons.Filled.VisibilityOff,
+                            } else {
+                                Icons.Filled.VisibilityOff
+                            },
                             contentDescription = "Visibility",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
