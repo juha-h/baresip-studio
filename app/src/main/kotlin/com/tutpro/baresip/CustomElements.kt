@@ -30,6 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -45,7 +47,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,8 +81,6 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -603,7 +604,6 @@ object CustomElements {
         }
     }
 
-    @Suppress("DEPRECATION")
     @Composable
     fun PasswordDialog(
         ctx: Context,
@@ -618,10 +618,25 @@ object CustomElements {
     ) {
         val showPassword = remember { mutableStateOf(false) }
         val focusRequester = remember { FocusRequester() }
+        val passwordState = rememberTextFieldState(initialText = password.value)
+
+        LaunchedEffect(password.value) {
+            if (passwordState.text.toString() != password.value) {
+                passwordState.edit {
+                    replace(0, length, password.value)
+                }
+            }
+        }
+
+        LaunchedEffect(passwordState) {
+            snapshotFlow { passwordState.text.toString() }
+                .collect { password.value = it }
+        }
 
         if (showPasswordDialog.value) {
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
             BasicAlertDialog(
                 properties = DialogProperties(
                     dismissOnBackPress = false,
@@ -649,34 +664,37 @@ object CustomElements {
                             modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        if (message.isNotEmpty())
+
+                        if (message.isNotEmpty()) {
                             Text(
                                 text = message,
                                 fontSize = 16.sp,
                                 modifier = Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        OutlinedTextField(
-                            value = password.value,
-                            singleLine = true,
+                        }
+
+                        OutlinedSecureTextField(
+                            state = passwordState,
                             label = { Text(title) },
                             colors = OutlinedTextFieldDefaults.colors(
                                 cursorColor = MaterialTheme.colorScheme.primary,
                             ),
-                            onValueChange = { password.value = it },
-                            visualTransformation = if (showPassword.value)
-                                VisualTransformation.None
-                            else
-                                PasswordVisualTransformation(),
+                            textObfuscationMode = if (showPassword.value) {
+                                TextObfuscationMode.Visible
+                            } else {
+                                TextObfuscationMode.Hidden
+                            },
                             trailingIcon = {
                                 IconButton(onClick = {
                                     showPassword.value = !showPassword.value
                                 }) {
                                     Icon(
-                                        imageVector = if (showPassword.value)
+                                        imageVector = if (showPassword.value) {
                                             Icons.Filled.Visibility
-                                        else
-                                            Icons.Filled.VisibilityOff,
+                                        } else {
+                                            Icons.Filled.VisibilityOff
+                                        },
                                         contentDescription = "Visibility",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -692,10 +710,12 @@ object CustomElements {
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                         )
-                        LaunchedEffect(key1 = Unit) {
+
+                        LaunchedEffect(Unit) {
                             focusRequester.requestFocus()
                             keyboardController?.show()
                         }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
@@ -705,20 +725,25 @@ object CustomElements {
                                     keyboardController?.hide()
                                     showPasswordDialog.value = false
                                     cancelAction()
-                                },
+                                }
                             ) {
                                 Text(
                                     text = stringResource(R.string.cancel),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+
                             Spacer(modifier = Modifier.width(8.dp))
+
                             TextButton(
                                 onClick = {
                                     keyboardController?.hide()
                                     showPasswordDialog.value = false
                                     password.value = password.value.trim()
-                                    if (!(emptyOk && password.value.isEmpty()) && !Account.checkAuthPass(password.value)) {
+
+                                    if (!(emptyOk && password.value.isEmpty()) &&
+                                        !Account.checkAuthPass(password.value)
+                                    ) {
                                         Toast.makeText(
                                             ctx,
                                             String.format(
@@ -729,8 +754,9 @@ object CustomElements {
                                         ).show()
                                         password.value = ""
                                     }
+
                                     okAction()
-                                },
+                                }
                             ) {
                                 Text(
                                     text = stringResource(R.string.ok),
@@ -743,4 +769,5 @@ object CustomElements {
             }
         }
     }
+
 }
