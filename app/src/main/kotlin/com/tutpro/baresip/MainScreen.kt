@@ -2169,7 +2169,8 @@ private fun CallRow(
                                     newTypes.add(false)
                                 }
                             call.dtmfTypes.value = newTypes
-                        } else if (currentText.length < call.dtmfText.value.text.length) {
+                        }
+                        else if (currentText.length < call.dtmfText.value.text.length) {
                             if (currentText.length <= call.dtmfTypes.value.size)
                                 call.dtmfTypes.value = call.dtmfTypes.value.take(currentText.length)
                         }

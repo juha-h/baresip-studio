@@ -452,19 +452,17 @@ private fun AccountContent(
             OutlinedSecureTextField(
                 state = passwordState,
                 placeholder = { Text(authenticationPasswordTitle) },
-                textObfuscationMode = if (showPassword.value) {
+                textObfuscationMode = if (showPassword.value)
                     TextObfuscationMode.Visible
-                } else {
-                    TextObfuscationMode.Hidden
-                },
+                else
+                    TextObfuscationMode.Hidden,
                 trailingIcon = {
                     IconButton(onClick = { showPassword.value = !showPassword.value }) {
                         Icon(
-                            imageVector = if (showPassword.value) {
+                            imageVector = if (showPassword.value)
                                 Icons.Filled.Visibility
-                            } else {
-                                Icons.Filled.VisibilityOff
-                            },
+                            else
+                                Icons.Filled.VisibilityOff,
                             contentDescription = "Visibility",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -879,19 +877,17 @@ private fun AccountContent(
             OutlinedSecureTextField(
                 state = passwordState,
                 placeholder = { Text(stunPasswordTitle) },
-                textObfuscationMode = if (showPassword.value) {
+                textObfuscationMode = if (showPassword.value)
                     TextObfuscationMode.Visible
-                } else {
-                    TextObfuscationMode.Hidden
-                },
+                else
+                    TextObfuscationMode.Hidden,
                 trailingIcon = {
                     IconButton(onClick = { showPassword.value = !showPassword.value }) {
                         Icon(
-                            imageVector = if (showPassword.value) {
+                            imageVector = if (showPassword.value)
                                 Icons.Filled.Visibility
-                            } else {
-                                Icons.Filled.VisibilityOff
-                            },
+                            else
+                                Icons.Filled.VisibilityOff,
                             contentDescription = "Visibility",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1829,7 +1825,7 @@ private fun initAccountFromNetwork(acc: Account, onConfigLoaded: () -> Unit) {
     val scope = CoroutineScope(Job() + Dispatchers.Main)
     scope.launch(Dispatchers.IO) {
         val host = Utils.uriHostPart(acc.aor)
-        val template = if (host.isNotEmpty()) {
+        val template = if (host.isNotEmpty())
             try {
                 val url = "https://$host/baresip/account_config.xml"
                 val urlConnection = URL(url).openConnection() as HttpsURLConnection
@@ -1844,7 +1840,7 @@ private fun initAccountFromNetwork(acc: Account, onConfigLoaded: () -> Unit) {
                 Log.d(TAG, "Failed to get account template from network: ${e.message}")
                 null
             }
-        } else {
+        else {
             Log.d(TAG, "Failed to get account template from network: empty host")
             null
         }

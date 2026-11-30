@@ -194,15 +194,15 @@ object CustomElements {
                                                     fontSize = 16.sp
                                                 )
                                             },
-                                            trailingIcon = if (subMenuItem.icon != null) {
+                                            trailingIcon = subMenuItem.icon?.let { icon ->
                                                 {
                                                     Icon(
-                                                        imageVector = subMenuItem.icon,
+                                                        imageVector = icon,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
-                                            } else null,
+                                            },
                                             onClick = {
                                                 subMenuExpanded = false
                                                 menuItem.onSubItemClick?.invoke(subMenuItem.text)
@@ -215,7 +215,8 @@ object CustomElements {
                                 }
                             }
                         }
-                    } else if (hasAnyIcon) {
+                    }
+                    else if (hasAnyIcon) {
                         {
                             if (menuItem.icon != null)
                                 Icon(
@@ -226,7 +227,8 @@ object CustomElements {
                             else
                                 Spacer(Modifier.size(24.dp))
                         }
-                    } else
+                    }
+                    else
                         null,
                     onClick = {
                         if (menuItem.subItems != null)
@@ -680,21 +682,19 @@ object CustomElements {
                             colors = OutlinedTextFieldDefaults.colors(
                                 cursorColor = MaterialTheme.colorScheme.primary,
                             ),
-                            textObfuscationMode = if (showPassword.value) {
+                            textObfuscationMode = if (showPassword.value)
                                 TextObfuscationMode.Visible
-                            } else {
-                                TextObfuscationMode.Hidden
-                            },
+                            else
+                                TextObfuscationMode.Hidden,
                             trailingIcon = {
                                 IconButton(onClick = {
                                     showPassword.value = !showPassword.value
                                 }) {
                                     Icon(
-                                        imageVector = if (showPassword.value) {
+                                        imageVector = if (showPassword.value)
                                             Icons.Filled.Visibility
-                                        } else {
-                                            Icons.Filled.VisibilityOff
-                                        },
+                                        else
+                                            Icons.Filled.VisibilityOff,
                                         contentDescription = "Visibility",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
