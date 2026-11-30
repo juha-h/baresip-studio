@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Reorder
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,7 +87,6 @@ fun NavGraphBuilder.codecsScreenRoute(navController: NavController) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CodecsScreen(
     onBack: () -> Unit,
@@ -204,39 +202,38 @@ private fun Codecs(codecs: SnapshotStateList<Codec>) {
                     else
                         Color.Transparent
                 ),
-                headlineContent = {
-                    Text(
-                        text = item.name,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (item.enabled.value) 1.0f else 0.5f)
-                            .padding(start = 6.dp)
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClick = {
-                                    item.enabled.value = !item.enabled.value
-                                    if (item.enabled.value) {
-                                        val index = codecs.indexOf(item)
-                                        codecs.removeAt(index)
-                                        codecs.add(0, item)
-                                    }
-                                    else {
-                                        val index = codecs.indexOf(item)
-                                        codecs.removeAt(index)
-                                        codecs.add(item)
-                                    }
-                                }
-                            )
-                    )
-                },
                 trailingContent = {
                     Icon(
                         modifier = Modifier.dragHandle(state = draggableState, key = item.name),
-                        imageVector =Icons.Filled.Reorder,
+                        imageVector = Icons.Filled.Reorder,
                         contentDescription = null
                     )
                 },
-            )
+            ) {
+                Text(
+                    text = item.name,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (item.enabled.value) 1.0f else 0.5f)
+                        .padding(start = 6.dp)
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                item.enabled.value = !item.enabled.value
+                                if (item.enabled.value) {
+                                    val index = codecs.indexOf(item)
+                                    codecs.removeAt(index)
+                                    codecs.add(0, item)
+                                }
+                                else {
+                                    val index = codecs.indexOf(item)
+                                    codecs.removeAt(index)
+                                    codecs.add(item)
+                                }
+                            }
+                        )
+                )
+            }
             if (codecs.indexOf(item) > 0)
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant,
