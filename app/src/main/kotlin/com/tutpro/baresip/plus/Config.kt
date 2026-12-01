@@ -284,10 +284,10 @@ object Config {
                 Size(1280, 720)
             else
                 Size(640, 480)
-        } else {
+        }
+        else
             Size(videoSize.substringBefore("x").toInt(),
                 videoSize.substringAfter("x").toInt())
-        }
         config = "${config}video_size " +
                 "${BaresipService.videoSize.width}x${BaresipService.videoSize.height}\n"
 

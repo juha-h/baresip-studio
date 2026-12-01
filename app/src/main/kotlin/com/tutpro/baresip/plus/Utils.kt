@@ -996,7 +996,8 @@ object Utils {
                 throw IOException("Failed to save bitmap")
             }
             stream.close()
-        } else {
+        }
+        else {
             val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString()
             val stream = FileOutputStream(File(imagesDir, name))
             if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {

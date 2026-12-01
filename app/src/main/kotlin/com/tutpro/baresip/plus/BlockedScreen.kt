@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -115,7 +114,6 @@ private fun BlockedScreen(navController: NavController, request: String, account
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(
     navController: NavController,
@@ -299,7 +297,8 @@ private fun Blocked(
                                     lastAction.value = unblockAction
                                     showDialog.value = true
                                 }
-                            } else {
+                            }
+                            else {
                                 secondButtonText.value = ctx.getString(R.string.add_contact)
                                 secondAction.value = { navController.navigate("contact/$peerUri/new") }
                                 if (rule != null) {
@@ -308,7 +307,8 @@ private fun Blocked(
                                     )
                                     thirdButtonText.value = ctx.getString(R.string.unblock)
                                     thirdAction.value = unblockAction
-                                } else {
+                                }
+                                else {
                                     message.value = String.format(
                                         ctx.getString(R.string.blocked_contact_question), peerName
                                     )

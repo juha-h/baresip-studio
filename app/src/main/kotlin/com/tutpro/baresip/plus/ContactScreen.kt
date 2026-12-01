@@ -48,7 +48,6 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -320,7 +319,7 @@ private fun ContactScreen(
             )
         },
         content = { contentPadding ->
-            if (!screenState.isLoading) {
+            if (!screenState.isLoading)
                 ContactContent(
                     ctx = ctx,
                     viewModel = viewModel,
@@ -329,16 +328,14 @@ private fun ContactScreen(
                     screenState = screenState,
                     onStateChange = { newState -> screenState = newState }
                 )
-            } else {
+            else
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-            }
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(
     title: String,
@@ -807,7 +804,8 @@ private fun UrisSection(
                                     alertTitle.value = ctx.getString(R.string.notice)
                                     alertMessage.value = ctx.getString(R.string.airplane_mode)
                                     showAlert.value = true
-                                } else {
+                                }
+                                else {
                                     val intent = Intent(ctx, MainActivity::class.java)
                                     intent.putExtra("uap", ua.uap)
                                     intent.putExtra("peer", uri)
