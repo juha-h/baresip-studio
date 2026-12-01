@@ -299,7 +299,8 @@ private fun Blocked(
                                     lastAction.value = unblockAction
                                     showDialog.value = true
                                 }
-                            } else {
+                            }
+                            else {
                                 secondButtonText.value = ctx.getString(R.string.add_contact)
                                 secondAction.value = { navController.navigate("contact/$peerUri/new") }
                                 if (rule != null) {
@@ -308,7 +309,8 @@ private fun Blocked(
                                     )
                                     thirdButtonText.value = ctx.getString(R.string.unblock)
                                     thirdAction.value = unblockAction
-                                } else {
+                                }
+                                else {
                                     message.value = String.format(
                                         ctx.getString(R.string.blocked_contact_question), peerName
                                     )

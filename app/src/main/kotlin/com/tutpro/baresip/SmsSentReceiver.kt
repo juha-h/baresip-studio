@@ -17,9 +17,9 @@ class SmsSentReceiver : BroadcastReceiver() {
         Log.d("Baresip", "SMS Sent Result: $resultCode for $aor at $time")
 
         if (aor.isNotEmpty() && time != 0L) {
-            if (resultCode == Activity.RESULT_OK) {
+            if (resultCode == Activity.RESULT_OK)
                 Message.updateMessageStatus(aor, time, MESSAGE_UP)
-            } else {
+            else {
                 val reason = when (resultCode) {
                     SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "Generic failure"
                     SmsManager.RESULT_ERROR_RADIO_OFF -> "Radio off"

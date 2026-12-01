@@ -513,9 +513,9 @@ class BaresipService: Service() {
             if (isFreshStart) {
                 showStatusNotification()
                 isStartReceived = true
-            } else {
-                updateStatusNotification()
             }
+            else
+                updateStatusNotification()
         }
 
         when (action) {
@@ -570,7 +570,8 @@ class BaresipService: Service() {
                                         else
                                             @Suppress("DEPRECATION")
                                             SmsManager.getSmsManagerForSubscriptionId(subId)
-                                    } else {
+                                    }
+                                    else {
                                         if (VERSION.SDK_INT >= 31)
                                             getSystemService(SmsManager::class.java)
                                         else
@@ -605,7 +606,8 @@ class BaresipService: Service() {
                                                         Log.e(TAG, "Manual PDU extraction failed: ${e.message}")
                                                     }
                                                 }.start()
-                                            } else
+                                            }
+                                            else
                                                 Log.e(TAG, "MMS Download failed at system level. Code: $resCode")
                                             Utils.isIncomingMmsInProgress = false
                                             updateNetwork()
@@ -629,9 +631,9 @@ class BaresipService: Service() {
                                 } catch (e: Exception) {
                                     Log.e(TAG, "SmsManager download trigger failed: ${e.message}")
                                 }
-                            } else {
-                                Log.w(TAG, "No http URL found in MMS PDU")
                             }
+                            else
+                                Log.w(TAG, "No http URL found in MMS PDU")
                         }
 
                         var attempts = 0
@@ -1912,9 +1914,9 @@ class BaresipService: Service() {
                 Message.save()
                 messageUpdate.postValue(System.currentTimeMillis())
                 break
-            } else if (message.timeStamp < timeStamp - 60000) {
-                break
             }
+            else if (message.timeStamp < timeStamp - 60000)
+                break
         }
     }
 
@@ -2203,7 +2205,8 @@ class BaresipService: Service() {
                 val icon = if (currentUas[i].status != 0) currentUas[i].status else R.drawable.circle_white
                 notificationLayout.setImageViewResource(resId, icon)
                 notificationLayout.setViewVisibility(resId, View.VISIBLE)
-            } else {
+            }
+            else {
                 notificationLayout.setImageViewResource(resId, R.drawable.circle_white)
                 notificationLayout.setViewVisibility(resId, View.INVISIBLE)
             }

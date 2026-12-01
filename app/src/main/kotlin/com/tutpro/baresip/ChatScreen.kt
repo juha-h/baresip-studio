@@ -49,7 +49,6 @@ import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -224,7 +223,6 @@ private fun ChatScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(
     navController: NavController,
@@ -842,7 +840,8 @@ private fun NewMessage(
                                     msg.direction = MESSAGE_UP_FAIL
                                     msg.responseReason = messageFailed
                                     Message.updateMessageStatus(aor, time, msg.direction, msg.responseReason)
-                                } else {
+                                }
+                                else {
                                     msg.direction = MESSAGE_UP
                                     Message.updateMessageStatus(aor, time, msg.direction)
                                 }
@@ -891,11 +890,10 @@ private fun AttachButton(
         Icon(
             imageVector = Icons.Outlined.Image,
             contentDescription = "Attach",
-            tint = if (attachedImages.isNotEmpty()) {
+            tint = if (attachedImages.isNotEmpty())
                 MaterialTheme.colorScheme.primary
-            } else {
+            else
                 MaterialTheme.colorScheme.onSurfaceVariant
-            }
         )
     }
 }
