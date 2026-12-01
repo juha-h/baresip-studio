@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,6 +41,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -686,20 +688,29 @@ private fun AccountContent(
     }
 
     @Composable
-    fun Ringtone() {
+    fun Ringtone(resumeToggle: Long) {
         val ringToneTitle = stringResource(R.string.ringtone)
         val selectRingToneMessage = stringResource(R.string.select_ringtone)
         val ringtoneUri by viewModel.ringtoneUri.collectAsState()
 
-        val ringtoneName = remember(ringtoneUri) {
-            if (ringtoneUri.isEmpty()) {
-                "-"
+        val ringtoneName = remember(ringtoneUri, resumeToggle) {
+            if (ua.account.isMobile) {
+                try {
+                    val sysUri = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_RINGTONE)
+                        ?: Settings.System.DEFAULT_RINGTONE_URI
+                    val ringtone = RingtoneManager.getRingtone(ctx, sysUri)
+                    ringtone?.getTitle(ctx) ?: ""
+                } catch (_: Exception) {
+                    ""
+                }
+            } else if (ringtoneUri.isEmpty()) {
+                ""
             } else {
                 try {
                     val ringtone = RingtoneManager.getRingtone(ctx, ringtoneUri.toUri())
-                    ringtone?.getTitle(ctx) ?: "-"
+                    ringtone?.getTitle(ctx) ?: ""
                 } catch (_: Exception) {
-                    "-"
+                    ""
                 }
             }
         }
@@ -725,22 +736,27 @@ private fun AccountContent(
                 .fillMaxWidth()
                 .padding(top = 8.dp, end = 10.dp)
                 .clickable {
-                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_TYPE,
-                        RingtoneManager.TYPE_RINGTONE
-                    )
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_TITLE,
-                        selectRingToneMessage
-                    )
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                        if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
-                    )
-                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                    launcher.launch(intent)
+                    if (ua.account.isMobile) {
+                        val intent = Intent(Settings.ACTION_SOUND_SETTINGS)
+                        ctx.startActivity(intent)
+                    } else {
+                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_TYPE,
+                            RingtoneManager.TYPE_RINGTONE
+                        )
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_TITLE,
+                            selectRingToneMessage
+                        )
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                            if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
+                        )
+                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        launcher.launch(intent)
+                    }
                 },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
@@ -751,10 +767,18 @@ private fun AccountContent(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                text = ringtoneName,
-                fontSize = 18.sp
-            )
+            if (ringtoneName.isNotEmpty()) {
+                Text(
+                    text = ringtoneName,
+                    fontSize = 18.sp
+                )
+            } else {
+                HorizontalDivider(
+                    modifier = Modifier.padding(end = 10.dp).width(10.dp),
+                    thickness = 1.dp,
+                    color = LocalContentColor.current
+                )
+            }
         }
     }
 
@@ -1465,7 +1489,7 @@ private fun AccountContent(
         Blocking(navController, aor)
         if (!ua.account.isMobile) {
             AudioCodecs(navController, aor)
-            Ringtone()
+            Ringtone(resumeToggle)
             MediaEnc()
             MediaNat()
             if (showStun) {
@@ -1479,7 +1503,7 @@ private fun AccountContent(
             Redirect()
         }
         else
-            Ringtone()
+            Ringtone(resumeToggle)
         Answer()
         Voicemail()
         CountryCode()

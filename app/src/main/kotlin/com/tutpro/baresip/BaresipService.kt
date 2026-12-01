@@ -2799,7 +2799,7 @@ class BaresipService: Service() {
         val callp = call.callp
 
         val callerNumber = Utils.uriUserPart(peerUri)
-        if (shouldStartRinging(callerNumber)) startRinging(ua.account.ringtoneUri)
+        if (call !is Call.ExternalCall && shouldStartRinging(callerNumber)) startRinging(ua.account.ringtoneUri)
 
         if (!Utils.isVisible())
             showIncomingCallNotification(call)
