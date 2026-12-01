@@ -691,6 +691,19 @@ private fun AccountContent(
         val selectRingToneMessage = stringResource(R.string.select_ringtone)
         val ringtoneUri by viewModel.ringtoneUri.collectAsState()
 
+        val ringtoneName = remember(ringtoneUri) {
+            if (ringtoneUri.isEmpty()) {
+                "-"
+            } else {
+                try {
+                    val ringtone = RingtoneManager.getRingtone(ctx, ringtoneUri.toUri())
+                    ringtone?.getTitle(ctx) ?: "-"
+                } catch (_: Exception) {
+                    "-"
+                }
+            }
+        }
+
         val launcher = rememberLauncherForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result: ActivityResult ->
@@ -708,34 +721,39 @@ private fun AccountContent(
         }
 
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, end = 10.dp)
+                .clickable {
+                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    intent.putExtra(
+                        RingtoneManager.EXTRA_RINGTONE_TYPE,
+                        RingtoneManager.TYPE_RINGTONE
+                    )
+                    intent.putExtra(
+                        RingtoneManager.EXTRA_RINGTONE_TITLE,
+                        selectRingToneMessage
+                    )
+                    intent.putExtra(
+                        RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                        if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
+                    )
+                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    launcher.launch(intent)
+                },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
             Text(
                 text = ringToneTitle,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                        intent.putExtra(
-                            RingtoneManager.EXTRA_RINGTONE_TYPE,
-                            RingtoneManager.TYPE_RINGTONE
-                        )
-                        intent.putExtra(
-                            RingtoneManager.EXTRA_RINGTONE_TITLE,
-                            selectRingToneMessage
-                        )
-                        intent.putExtra(
-                            RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                            if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
-                        )
-                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        launcher.launch(intent)
-                    },
+                modifier = Modifier.weight(1f),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = ringtoneName,
+                fontSize = 18.sp
             )
         }
     }
