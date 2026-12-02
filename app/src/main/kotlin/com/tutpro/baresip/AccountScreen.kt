@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,7 +40,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -703,11 +701,18 @@ private fun AccountContent(
                 } catch (_: Exception) {
                     ""
                 }
-            } else if (ringtoneUri.isEmpty()) {
-                ""
             } else {
+                val uriToUse = if (ringtoneUri.isNotEmpty()) {
+                    ringtoneUri.toUri()
+                } else {
+                    val ringtoneUriPref = Preferences(ctx).ringtoneUri
+                    if (!ringtoneUriPref.isNullOrEmpty())
+                        ringtoneUriPref.toUri()
+                    else
+                        Settings.System.DEFAULT_RINGTONE_URI
+                }
                 try {
-                    val ringtone = RingtoneManager.getRingtone(ctx, ringtoneUri.toUri())
+                    val ringtone = RingtoneManager.getRingtone(ctx, uriToUse)
                     ringtone?.getTitle(ctx) ?: ""
                 } catch (_: Exception) {
                     ""
@@ -749,9 +754,16 @@ private fun AccountContent(
                             RingtoneManager.EXTRA_RINGTONE_TITLE,
                             selectRingToneMessage
                         )
+                        val ringtoneUriPref = Preferences(ctx).ringtoneUri
+                        val existingUri = if (ringtoneUri.isNotEmpty())
+                            ringtoneUri.toUri()
+                        else if (!ringtoneUriPref.isNullOrEmpty())
+                            ringtoneUriPref.toUri()
+                        else
+                            Settings.System.DEFAULT_RINGTONE_URI
                         intent.putExtra(
                             RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                            if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
+                            existingUri
                         )
                         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
@@ -767,18 +779,10 @@ private fun AccountContent(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
-            if (ringtoneName.isNotEmpty()) {
-                Text(
-                    text = ringtoneName,
-                    fontSize = 18.sp
-                )
-            } else {
-                HorizontalDivider(
-                    modifier = Modifier.padding(end = 10.dp).width(10.dp),
-                    thickness = 1.dp,
-                    color = LocalContentColor.current
-                )
-            }
+            Text(
+                text = ringtoneName,
+                fontSize = 18.sp
+            )
         }
     }
 
