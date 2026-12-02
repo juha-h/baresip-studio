@@ -153,7 +153,7 @@ private fun AudioContent(viewModel: AudioViewModel, contentPadding: PaddingValue
         modifier = Modifier
             .fillMaxWidth()
             .padding(contentPadding)
-            .padding(top = 16.dp, bottom = 8.dp, start = 16.dp, end = 4.dp)
+            .padding(top = 20.dp, bottom = 8.dp, start = 16.dp, end = 4.dp)
             .verticalScrollbar(scrollState)
             .verticalScroll(state = scrollState),
         verticalArrangement = Arrangement.spacedBy(12.dp),
