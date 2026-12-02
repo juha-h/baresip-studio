@@ -2,9 +2,15 @@ package com.tutpro.baresip.plus
 
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.telephony.SubscriptionManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -695,6 +701,107 @@ private fun AccountContent(
                     },
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
+            )
+        }
+    }
+
+    @Composable
+    fun Ringtone(resumeToggle: Long) {
+        val ringToneTitle = stringResource(R.string.ringtone)
+        val selectRingToneMessage = stringResource(R.string.select_ringtone)
+        val ringtoneUri by viewModel.ringtoneUri.collectAsState()
+
+        val ringtoneName = remember(ringtoneUri, resumeToggle) {
+            if (ua.account.isMobile) {
+                try {
+                    val sysUri = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_RINGTONE)
+                        ?: Settings.System.DEFAULT_RINGTONE_URI
+                    val ringtone = RingtoneManager.getRingtone(ctx, sysUri)
+                    ringtone?.getTitle(ctx) ?: ""
+                } catch (_: Exception) {
+                    ""
+                }
+            } else {
+                val uriToUse = if (ringtoneUri.isNotEmpty()) {
+                    ringtoneUri.toUri()
+                } else {
+                    val ringtoneUriPref = Preferences(ctx).ringtoneUri
+                    if (!ringtoneUriPref.isNullOrEmpty())
+                        ringtoneUriPref.toUri()
+                    else
+                        Settings.System.DEFAULT_RINGTONE_URI
+                }
+                try {
+                    val ringtone = RingtoneManager.getRingtone(ctx, uriToUse)
+                    ringtone?.getTitle(ctx) ?: ""
+                } catch (_: Exception) {
+                    ""
+                }
+            }
+        }
+
+        val launcher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result: ActivityResult ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                val uri: Uri? = if (Build.VERSION.SDK_INT >= 33)
+                    result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+                else
+                    @Suppress("DEPRECATION")
+                    result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                if (uri == null || RingtoneManager.isDefault(uri))
+                    viewModel.ringtoneUri.value = ""
+                else
+                    viewModel.ringtoneUri.value = uri.toString()
+            }
+        }
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, end = 10.dp)
+                .clickable {
+                    if (ua.account.isMobile) {
+                        val intent = Intent(Settings.ACTION_SOUND_SETTINGS)
+                        ctx.startActivity(intent)
+                    } else {
+                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_TYPE,
+                            RingtoneManager.TYPE_RINGTONE
+                        )
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_TITLE,
+                            selectRingToneMessage
+                        )
+                        val ringtoneUriPref = Preferences(ctx).ringtoneUri
+                        val existingUri = if (ringtoneUri.isNotEmpty())
+                            ringtoneUri.toUri()
+                        else if (!ringtoneUriPref.isNullOrEmpty())
+                            ringtoneUriPref.toUri()
+                        else
+                            Settings.System.DEFAULT_RINGTONE_URI
+                        intent.putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                            existingUri
+                        )
+                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        launcher.launch(intent)
+                    }
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Text(
+                text = ringToneTitle,
+                modifier = Modifier.weight(1f),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = ringtoneName,
+                fontSize = 18.sp
             )
         }
     }
@@ -1407,6 +1514,7 @@ private fun AccountContent(
         if (!ua.account.isMobile) {
             AudioCodecs(navController, aor)
             VideoCodecs(navController, aor)
+            Ringtone(resumeToggle)
             MediaEnc()
             MediaNat()
             if (showStun) {
@@ -1419,6 +1527,8 @@ private fun AccountContent(
             Dtmf()
             Redirect()
         }
+        else
+            Ringtone(resumeToggle)
         Answer()
         Voicemail()
         CountryCode()
@@ -1458,6 +1568,12 @@ private fun checkOnClick(ctx: Context, viewModel: AccountViewModel, ua: UserAgen
             showAlert.value = true
             return false
         }
+    }
+
+    val newRingtoneUri = viewModel.ringtoneUri.value.trim()
+    if (newRingtoneUri != acc.ringtoneUri) {
+        acc.ringtoneUri = newRingtoneUri
+        Log.d(TAG, "New ringtone URI is ${acc.ringtoneUri}")
     }
 
     val dn = viewModel.displayName.value.trim()

@@ -113,6 +113,7 @@ class BaresipService: Service() {
     internal lateinit var intent: Intent
     private lateinit var am: AudioManager
     private var nt: Ringtone? = null
+    private var accRt: Ringtone? = null
     private lateinit var nm: NotificationManager
     private lateinit var snb: NotificationCompat.Builder
     private lateinit var cm: ConnectivityManager
@@ -2874,7 +2875,7 @@ class BaresipService: Service() {
         val callp = call.callp
 
         val callerNumber = Utils.uriUserPart(peerUri)
-        if (call !is Call.ExternalCall && shouldStartRinging(callerNumber)) startRinging()
+        if (call !is Call.ExternalCall && shouldStartRinging(callerNumber)) startRinging(ua.account.ringtoneUri)
 
         if (!Utils.isVisible())
             showIncomingCallNotification(call)
@@ -2997,10 +2998,13 @@ class BaresipService: Service() {
         return Person.Builder().setName(peer).setIcon(icon).build()
     }
 
-    private fun startRinging() {
+    private fun startRinging(accRingtoneUri: String = "") {
         am.mode = AudioManager.MODE_RINGTONE
-        rt?.isLooping = true
-        rt?.play()
+        if (accRingtoneUri.isNotEmpty())
+            accRt = RingtoneManager.getRingtone(this, accRingtoneUri.toUri())
+        val ringtoneToPlay = accRt ?: rt
+        ringtoneToPlay?.isLooping = true
+        ringtoneToPlay?.play()
         if (shouldVibrate()) {
             val effect = VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE)
             vbTimer = Timer()
@@ -3078,6 +3082,8 @@ class BaresipService: Service() {
     }
 
     private fun stopRinging() {
+        accRt?.stop()
+        accRt = null
         rt?.stop()
         if (vbTimer != null) {
             vbTimer?.cancel()

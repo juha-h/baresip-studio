@@ -4,6 +4,7 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build.VERSION
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,7 +87,6 @@ fun NavGraphBuilder.audioScreenRoute(navController: NavController) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AudioScreen(
     viewModel: AudioViewModel,
@@ -173,9 +172,20 @@ private fun AudioContent(viewModel: AudioViewModel, contentPadding: PaddingValue
 
 @Composable
 private fun Ringtone(viewModel: AudioViewModel) {
+    val ctx = LocalContext.current
     val ringToneTitle = stringResource(R.string.ringtone)
     val selectRingToneMessage = stringResource(R.string.select_ringtone)
     val ringtoneUri by viewModel.ringtoneUri.collectAsState()
+
+    val ringtoneName = remember(ringtoneUri) {
+        val uriToUse = if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
+        try {
+            val ringtone = RingtoneManager.getRingtone(ctx, uriToUse)
+            ringtone?.getTitle(ctx) ?: "-"
+        } catch (_: Exception) {
+            "-"
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -190,32 +200,37 @@ private fun Ringtone(viewModel: AudioViewModel) {
         }
     }
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .padding(end = 10.dp)
+            .clickable {
+                val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                intent.putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_TYPE,
+                    RingtoneManager.TYPE_RINGTONE
+                )
+                intent.putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_TITLE,
+                    selectRingToneMessage
+                )
+                intent.putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                    if (ringtoneUri.isNotEmpty()) ringtoneUri.toUri() else Settings.System.DEFAULT_RINGTONE_URI
+                )
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                launcher.launch(intent)
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
     ) {
         Text(
             text = ringToneTitle,
-            modifier = Modifier
-                .weight(1f)
-                .clickable {
-                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_TYPE,
-                        RingtoneManager.TYPE_RINGTONE
-                    )
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_TITLE,
-                        selectRingToneMessage
-                    )
-                    intent.putExtra(
-                        RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                        ringtoneUri.toUri()
-                    )
-                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                    intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                    launcher.launch(intent)
-                },
+            modifier = Modifier.weight(1f),
+            fontSize = 18.sp,
+        )
+        Text(
+            text = ringtoneName,
             fontSize = 18.sp,
         )
     }

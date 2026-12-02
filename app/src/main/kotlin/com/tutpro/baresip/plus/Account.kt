@@ -22,6 +22,7 @@ class Account(val accp: Long, virtualAor: String? = null) {
     var stunPass = if (accp != 0L) Api.account_stun_pass(accp) else ""
     var audioCodec = ArrayList<String>()
     var videoCodec = ArrayList<String>()
+    var ringtoneUri = ""
     var regint = if (accp != 0L) Api.account_regint(accp) else 0
     var checkOrigin = accp == 0L || Api.account_check_origin(accp)
     var configuredRegInt = REGISTRATION_INTERVAL
@@ -87,6 +88,8 @@ class Account(val accp: Long, virtualAor: String? = null) {
 
         val extra = Api.account_extra(accp)
         if (Utils.paramExists(extra, "nickname")) nickName = Utils.paramValue(extra, "nickname")
+        if (Utils.paramExists(extra, "ringtone"))
+            ringtoneUri = URLDecoder.decode(Utils.paramValue(extra, "ringtone"), "UTF-8")
         isMobile = Utils.paramExists(extra, "is_mobile")
         if (Utils.paramExists(extra, "regint")) configuredRegInt = Utils.paramValue(extra, "regint").toInt()
         callHistory = Utils.paramValue(extra, "call_history") == ""
@@ -187,6 +190,8 @@ class Account(val accp: Long, virtualAor: String? = null) {
         var extra = ""
 
         if (nickName != "") extra += ";nickname=${nickName}"
+
+        if (ringtoneUri != "") extra += ";ringtone=${URLEncoder.encode(ringtoneUri, "UTF-8")}"
 
         if (isMobile) extra += ";is_mobile=yes"
 

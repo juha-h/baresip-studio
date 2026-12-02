@@ -14,6 +14,7 @@ class AccountViewModel: ViewModel() {
     val register = MutableStateFlow(false)
     val regInt = MutableStateFlow("")
     val checkOrigin = MutableStateFlow(true)
+    val ringtoneUri = MutableStateFlow("")
     val mediaEnc = MutableStateFlow("")
     val mediaNat = MutableStateFlow("")
     val stunServer = MutableStateFlow("")
@@ -40,6 +41,7 @@ class AccountViewModel: ViewModel() {
     fun loadAccount(acc: Account) {
         if (isLoaded) return else isLoaded = true
         nickName.value = acc.nickName
+        ringtoneUri.value = acc.ringtoneUri
         displayName.value = acc.displayName
         authUser.value = acc.authUser
         authPass.value = if (BaresipService.aorPasswords[acc.aor] == null && acc.authPass != NO_AUTH_PASS)
