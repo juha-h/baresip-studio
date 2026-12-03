@@ -1,0 +1,2 @@
+- Lade till kontoinställning för ringsignal och förbättrade den globala ljudinställningen för ringsignaler
+- Ljudrelaterad korrigering från uppströmskälla
