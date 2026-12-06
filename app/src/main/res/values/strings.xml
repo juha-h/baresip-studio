@@ -663,12 +663,12 @@
     <string name="ussd_unknown_error">USSD unknown error</string>
     <string name="permissions_rationale">Permissions rationale</string>
     <string name="audio_permissions">baresip needs \"Microphone\" permission for voice calls,
-        \"Nearby devices\" permission for Bluetooth microphone/speaker detection,
+        \"Nearby devices\" permission for Bluetooth microphone/speaker detection and local network access,
         \"Notifications\" permission for posting notifications, and in Android 9
         \"Storage\" permission for Backup/Restore operations.</string>
     <string name="audio_and_video_permissions">baresip+ needs \"Microphone\" permission
         for voice calls, \"Camera\" permission for video calls, \"Nearby devices\" permission
-        for Bluetooth microphone/speaker detection, \"Notifications\" permission for posting
+        for Bluetooth microphone/speaker detection and local network access, \"Notifications\" permission for posting
         notifications, and in Android 9 \"Storage\" permissions for Backup/Restore operations.</string>
     <string name="call_recording_title">Call Recording</string>
     <string name="call_recording_tip">If activated, new incoming and outgoing calls will be recorded.

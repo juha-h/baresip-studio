@@ -678,11 +678,11 @@
     <string name="ussd_unknown_error">Tuntematon USSD-virhe</string>
     <string name="permissions_rationale">Tarvittavat luvat</string>
     <string name="audio_permissions">baresip tarvitsee Mikrofoni-luvan puheluita varten, Lähellä olevat laitteet -luvan
-        Bluetooth-mikrofonin/kaiuttimen havaitsemista varten, Ilmoitukset-luvan ilmoitusten lähettämistä varten
+        Bluetooth-mikrofonin/kaiuttimen havaitsemista varten ja paikallisen verkon käyttämiseksi, Ilmoitukset-luvan ilmoitusten lähettämistä varten
         ja Android versiossa 9 Tallennustila-luvan Talleta/Palauta-toimintoja varten.</string>
     <string name="audio_and_video_permissions">baresip+ tarvitsee Mikrofoni-luvan puheluita varten,
         Kamera-luvan videopuheluita varten, Lähellä olevat laitteet -luvan Bluetooth-mikrofonin/kaiuttimen
-        havaitsemista varten, Ilmoitukset-luvan ilmoitusten näyttämistä varten ja Android versiossa 9
+        havaitsemista varten ja paikallisen verkon käyttämiseksi, Ilmoitukset-luvan ilmoitusten näyttämistä varten ja Android versiossa 9
         Tallennustila-luvan Talleta/Palauta-toimintoja varten.</string>
     <string name="call_recording_title">Puheluiden talletus</string>
     <string name="call_recording_tip">Jos aktivoitu, uudet soitetut ja vastatut puhelut talletetaan. Tallennukset voi kuunnella Puhelutiedot-sivulla.</string>
