@@ -301,8 +301,8 @@
     <string name="no_network">无网络连接！</string>
     <string name="no_aec">无硬件声学回声消除！</string>
     <string name="audio_focus_denied">音频焦点被拒绝！</string>
-    <string name="audio_permissions">baresip 需要“麦克风”权限才能进行语音通话，需要“附近的设备”权限才能检测蓝牙麦克风/扬声器，需要“通知”权限才能发布通知，并且在 Android 9 中需要“存储”权限才能进行备份/恢复操作。</string>
-    <string name="audio_and_video_permissions">baresip+ 需要“麦克风”权限才能进行语音通话，需要“相机”权限才能进行视频通话，需要“附近的设备”权限才能检测蓝牙麦克风/扬声器，需要“通知”权限才能发布通知，并且在 Android 9 中需要“存储”权限才能进行备份/恢复操作。</string>
+    <string name="audio_permissions">baresip 需要“麦克风”权限才能进行语音通话，需要“附近的设备”权限才能检测蓝牙麦克风/扬声器和本地网络访问，需要“通知”权限才能发布通知，并且在 Android 9 中需要“存储”权限才能进行备份/恢复操作。</string>
+    <string name="audio_and_video_permissions">baresip+ 需要“麦克风”权限才能进行语音通话，需要“相机”权限才能进行视频通话，需要“附近的设备”权限才能检测蓝牙麦克风/扬声器和本地网络访问，需要“通知”权限才能发布通知，并且在 Android 9 中需要“存储”权限才能进行备份/恢复操作。</string>
     <string name="permissions_rationale">权限理由</string>
     <string name="call_recording_title">通话录音</string>
     <string name="call_recording_tip">如果激活，新的来电和去电都会被录音。可以在通话详情页面播放录音。</string>
