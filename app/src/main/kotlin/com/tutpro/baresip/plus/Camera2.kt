@@ -29,6 +29,7 @@ class Camera2(
     private var bgHandler: Handler? = null
     private var imageReader: ImageReader? = null
     private var previewSurface: Surface? = null
+    @Volatile
     private var isRunning = false
     private var orientationListener: OrientationEventListener? = null
     private var sensorOrientation = 0
@@ -40,15 +41,18 @@ class Camera2(
     }
 
     fun stopBackground() {
-        bgThread?.let {
-            it.quitSafely()
+        val thread = bgThread ?: return
+        bgThread = null
+        bgHandler = null
+        if (Thread.currentThread() != thread) {
+            thread.quitSafely()
             try {
-                it.join()
+                thread.join()
             } catch (_: InterruptedException) {
             }
         }
-        bgThread = null
-        bgHandler = null
+        else
+            thread.quitSafely()
         Log.d("Camera2", "stopBackground")
     }
 
@@ -95,7 +99,8 @@ class Camera2(
                         (sensorOrientation + rotation) % 360
                     else
                         (sensorOrientation - rotation + 360) % 360
-                    setRotation(userData, degrees)
+                    if (isRunning)
+                        setRotation(userData, degrees)
                 }
             }
         }
@@ -118,41 +123,82 @@ class Camera2(
         if (!isRunning) return
         isRunning = false
         orientationListener?.disable()
-        captureSession?.close()
+        try {
+            imageReader?.setOnImageAvailableListener(null, null)
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception clearing imageReader listener: ${e.message}")
+        }
+        try {
+            bgHandler?.removeCallbacksAndMessages(null)
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception clearing bgHandler callbacks: ${e.message}")
+        }
+        try {
+            captureSession?.close()
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception closing captureSession: ${e.message}")
+        }
         captureSession = null
-        cameraDevice?.close()
+        try {
+            cameraDevice?.close()
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception closing cameraDevice: ${e.message}")
+        }
         cameraDevice = null
-        imageReader?.close()
+        try {
+            imageReader?.close()
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception closing imageReader: ${e.message}")
+        }
         imageReader = null
+        stopBackground()
     }
 
     private val imageAvailListener = ImageReader.OnImageAvailableListener { reader ->
         if (!isRunning) return@OnImageAvailableListener
-        val image = reader.acquireLatestImage() ?: return@OnImageAvailableListener
+        val image = try {
+            reader.acquireLatestImage()
+        } catch (_: Exception) {
+            null
+        } ?: return@OnImageAvailableListener
 
-        val planes = image.planes
-        val plane0: ByteBuffer = planes[0].buffer
-        val plane1: ByteBuffer? = if (planes.size > 1) planes[1].buffer else null
-        val plane2: ByteBuffer? = if (planes.size > 2) planes[2].buffer else null
+        try {
+            if (!isRunning) return@OnImageAvailableListener
+            val planes = image.planes
+            if (planes != null && planes.isNotEmpty()) {
+                val plane0: ByteBuffer = planes[0].buffer
+                val plane1: ByteBuffer? = if (planes.size > 1) planes[1].buffer else null
+                val plane2: ByteBuffer? = if (planes.size > 2) planes[2].buffer else null
 
-        pushFrame(
-            userData,
-            plane0,
-            planes[0].rowStride,
-            planes[0].pixelStride,
-            plane1,
-            plane1?.let { planes[1].rowStride } ?: 0,
-            plane1?.let { planes[1].pixelStride } ?: 0,
-            plane2,
-            plane2?.let { planes[2].rowStride } ?: 0,
-            plane2?.let { planes[2].pixelStride } ?: 0
-        )
-
-        image.close()
+                pushFrame(
+                    userData,
+                    plane0,
+                    planes[0].rowStride,
+                    planes[0].pixelStride,
+                    plane1,
+                    plane1?.let { planes[1].rowStride } ?: 0,
+                    plane1?.let { planes[1].pixelStride } ?: 0,
+                    plane2,
+                    plane2?.let { planes[2].rowStride } ?: 0,
+                    plane2?.let { planes[2].pixelStride } ?: 0
+                )
+            }
+        } catch (e: Exception) {
+            Log.e("Camera2", "Exception in imageAvailListener: ${e.message}")
+        } finally {
+            try {
+                image.close()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private val camStateCallback = object : CameraDevice.StateCallback() {
         override fun onOpened(camera: CameraDevice) {
+            if (!isRunning) {
+                camera.close()
+                return
+            }
             cameraDevice = camera
 
             try {
@@ -179,6 +225,10 @@ class Camera2(
                     executor,
                     object : CameraCaptureSession.StateCallback() {
                         override fun onConfigured(session: CameraCaptureSession) {
+                            if (!isRunning) {
+                                session.close()
+                                return
+                            }
                             captureSession = session
                             try {
                                 session.setRepeatingRequest(builder.build(), null, bgHandler)
@@ -218,7 +268,6 @@ class Camera2(
 
         override fun onClosed(camera: CameraDevice) {
             Log.d("Camera2", "onClosed")
-            stopBackground()
         }
     }
 

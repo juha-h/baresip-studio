@@ -31,6 +31,9 @@ static void JNICALL OnSetRotation(JNIEnv *env, jobject obj, jlong user_data, jin
 
 static bool jni_init_ids()
 {
+    if (jobjs.cam2.cls != NULL)
+        return true;
+
     JNIEnv *jni_env;
     bool status = true;
     bool with_attach = jni_get_env(&jni_env);
@@ -113,6 +116,8 @@ void android_camera2_destructor(void *arg)
     if (st->jcam) {
         /* Call Camera2::Stop() method */
         (*jni_env)->CallVoidMethod(jni_env, st->jcam, jobjs.cam2.m_stop);
+        (*jni_env)->DeleteGlobalRef(jni_env, st->jcam);
+        st->jcam = NULL;
     }
 
     /* Wait for termination of other thread */
@@ -234,6 +239,9 @@ static void JNICALL OnGetFrame(JNIEnv *env, jobject obj, jlong user_data, jobjec
         jobject plane2, jint rowStride2, jint pixStride2)
 {
     struct vidsrc_st *st = (struct vidsrc_st *)(intptr_t)user_data;
+    if (!st || !st->size || !st->frame || !plane0)
+        return;
+
     if (!st->ts) {
         st->ts = tmr_jiffies_usec();
     }
@@ -253,8 +261,11 @@ static void JNICALL OnGetFrame(JNIEnv *env, jobject obj, jlong user_data, jobjec
     bool isWrite = true;
 
     uint8_t *srcY = (uint8_t *)(*env)->GetDirectBufferAddress(env, plane0);
-    uint8_t *srcU = (uint8_t *)(*env)->GetDirectBufferAddress(env, plane1);
-    uint8_t *srcV = (uint8_t *)(*env)->GetDirectBufferAddress(env, plane2);
+    uint8_t *srcU = plane1 ? (uint8_t *)(*env)->GetDirectBufferAddress(env, plane1) : NULL;
+    uint8_t *srcV = plane2 ? (uint8_t *)(*env)->GetDirectBufferAddress(env, plane2) : NULL;
+
+    if (!srcY)
+        return;
 
     int dst_w = width; // After rotation, the width and height are reversed
     int dst_h = height;
