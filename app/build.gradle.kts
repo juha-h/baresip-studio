@@ -16,7 +16,7 @@ configure<ApplicationExtension> {
     defaultConfig {
         applicationId = "com.tutpro.baresip.plus"
         minSdk = 28
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 349
         versionName = "84.0.0"
         @Suppress("UnstableApiUsage")
