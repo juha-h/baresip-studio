@@ -1,0 +1,3 @@
+- Upgraded target SDK API level to 37 (Android 17)
+- Avoid race condition related crash when video camera is closed
+- New translations (Chinese, Swedish)
