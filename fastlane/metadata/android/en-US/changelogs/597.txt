@@ -1,0 +1,2 @@
+- Upgraded target SDK API level to 37 (Android 17)
+- New translations (Chinese, Swedish)
