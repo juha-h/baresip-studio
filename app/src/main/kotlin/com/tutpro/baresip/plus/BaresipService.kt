@@ -3284,7 +3284,9 @@ class BaresipService: Service() {
     }
 
     internal fun updateNetwork() {
-        if (!isNativeReady || !isServiceRunning) return
+        synchronized(this) {
+            if (!isNativeReady || !isServiceRunning || isQuitting) return
+        }
         if (Utils.isMmsInProgress) {
             Log.i(TAG, "Delaying transport reset because MMS is in progress")
             return

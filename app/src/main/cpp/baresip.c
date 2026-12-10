@@ -2230,7 +2230,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_uag_1reset_1transp(
     (void)obj;
     LOGD("resetting transports (%d, %d)\n", reg, reinvite);
     re_thread_enter();
-    if (!engine_running) {
+    if (!engine_running || !uag_sip()) {
         re_thread_leave();
         return;
     }
