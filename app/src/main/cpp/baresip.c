@@ -1881,7 +1881,12 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1disable_1video_1st
     (void)env;
     (void)obj;
     re_thread_enter();
-    sdp_media_set_disabled(stream_sdpmedia(video_strm(call_video((struct call *)call))), disable);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        struct video *v = call_video(c);
+        if (v)
+            sdp_media_set_disabled(stream_sdpmedia(video_strm(v)), disable);
+    }
     re_thread_leave();
 }
 
@@ -1891,7 +1896,10 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1set_1video_1direct
     (void)env;
     (void)obj;
     re_thread_enter();
-    call_set_video_dir((struct call *)call, (enum sdp_dir)dir);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        call_set_video_dir(c, (enum sdp_dir)dir);
+    }
     re_thread_leave();
 }
 
@@ -1902,7 +1910,10 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1set_1media_1direct
     (void)obj;
     LOGD("call set audio/video media direction of call %ld to %d/%d\n", (long)call, adir, vdir);
     re_thread_enter();
-    call_set_media_direction((struct call *)call, (enum sdp_dir)adir, (enum sdp_dir)vdir);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        call_set_media_direction(c, (enum sdp_dir)adir, (enum sdp_dir)vdir);
+    }
     re_thread_leave();
 }
 
@@ -1917,10 +1928,10 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1video_1enabled
     if (!call_is_active(c)) {
         LOGW("call_video_enabled: call %ld not found in active calls\n", (long)call);
         re_thread_leave();
-        return EINVAL;
+        return false;
     }
-    res = call_has_video((struct call *)call)
-          && sdp_media_dir(stream_sdpmedia(video_strm(call_video((struct call *)call))))
+    res = call_has_video(c)
+          && sdp_media_dir(stream_sdpmedia(video_strm(call_video(c))))
                      != SDP_INACTIVE;
     re_thread_leave();
     return res;
@@ -1931,9 +1942,14 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1start_1video_1disp
 {
     (void)env;
     (void)obj;
-    int err;
+    int err = EINVAL;
     re_thread_enter();
-    err = video_start_display(call_video((struct call *)call), NULL);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        struct video *v = call_video(c);
+        if (v)
+            err = video_start_display(v, NULL);
+    }
     re_thread_leave();
     return err;
 }
@@ -1944,7 +1960,12 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1stop_1video_1displ
     (void)env;
     (void)obj;
     re_thread_enter();
-    video_stop_display(call_video((struct call *)call));
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        struct video *v = call_video(c);
+        if (v)
+            video_stop_display(v);
+    }
     re_thread_leave();
 }
 
@@ -1953,10 +1974,16 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1set_1video_1source
 {
     (void)env;
     (void)obj;
-    int err;
+    int err = EINVAL;
     re_thread_enter();
-    char *dev = front ? "0" : "1";
-    err = video_set_source(call_video((struct call *)call), "android_camera2", dev);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        struct video *v = call_video(c);
+        if (v) {
+            char *dev = front ? "0" : "1";
+            err = video_set_source(v, "android_camera2", dev);
+        }
+    }
     re_thread_leave();
     return err;
 }
@@ -1967,7 +1994,10 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1destroy(
     (void)env;
     (void)obj;
     re_thread_enter();
-    mem_deref((struct call *)call);
+    struct call *c = (struct call *)call;
+    if (call_is_active(c)) {
+        mem_deref(c);
+    }
     re_thread_leave();
 }
 
