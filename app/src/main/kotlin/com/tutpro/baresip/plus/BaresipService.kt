@@ -3284,7 +3284,7 @@ class BaresipService: Service() {
     }
 
     internal fun updateNetwork() {
-        if (!isNativeReady) return
+        if (!isNativeReady || !isServiceRunning) return
         if (Utils.isMmsInProgress) {
             Log.i(TAG, "Delaying transport reset because MMS is in progress")
             return
@@ -3377,7 +3377,7 @@ class BaresipService: Service() {
     }
 
     private fun updateDnsServers(): Boolean {
-        if (isServiceRunning && !dynDns) return false
+        if (!isServiceRunning || !isNativeReady || !dynDns) return false
         val servers = mutableListOf<InetAddress>()
         // Use DNS servers first from active network (if available)
         val activeNetwork = cm.activeNetwork
@@ -3790,8 +3790,11 @@ class BaresipService: Service() {
         private const val TAG = "BaresipService"
 
         var instance: BaresipService? = null
+        @Volatile
         var isServiceRunning = false
+        @Volatile
         var isNativeReady = false
+        @Volatile
         var isQuitting = false
         var pendingCallIntent: Intent? = null
         var mobileNumber = ""
