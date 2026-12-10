@@ -155,6 +155,24 @@ static void stream_debug_log(const struct stream *s) {
 }
 #endif
 
+static bool call_is_active(const struct call *c)
+{
+    struct le *ua_le;
+    struct le *call_le;
+
+    if (!c)
+        return false;
+
+    for (ua_le = list_head(uag_list()); ua_le != NULL; ua_le = ua_le->next) {
+        const struct ua *ua = ua_le->data;
+        for (call_le = list_head(ua_calls(ua)); call_le != NULL; call_le = call_le->next) {
+            if (call_le->data == c)
+                return true;
+        }
+    }
+    return false;
+}
+
 static struct re_printf pf_null = {vprintf_null, 0};
 
 static void signal_handler(int sig)
@@ -271,6 +289,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call %sed", prm);
             break;
         case BEVENT_CALL_REMOTE_SDP:
+            if (!call_is_active(call)) {
+                LOGW("BEVENT_CALL_REMOTE_SDP: call %ld not found in active calls\n", (long)call);
+                return;
+            }
             media = stream_sdpmedia(video_strm(call_video(call)));
             remote_has_video = sdp_media_rport(media) != 0
                                && list_head(sdp_media_format_lst(media, false)) != NULL;
@@ -287,6 +309,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call ringing", "");
             break;
         case BEVENT_CALL_PROGRESS:
+            if (!call_is_active(call)) {
+                LOGW("BEVENT_CALL_PROGRESS: call %ld not found in active calls\n", (long)call);
+                return;
+            }
             ardir = sdp_media_rdir(stream_sdpmedia(audio_strm(call_audio(call))));
             len = re_snprintf(event_buf, sizeof event_buf, "call progress,%d", ardir);
             break;
@@ -1425,24 +1451,6 @@ JNIEXPORT jlong JNICALL Java_com_tutpro_baresip_plus_Api_ua_1update_1account(
     return res;
 }
 
-static bool call_is_active(const struct call *c)
-{
-    struct le *ua_le;
-    struct le *call_le;
-
-    if (!c)
-        return false;
-
-    for (ua_le = list_head(uag_list()); ua_le != NULL; ua_le = ua_le->next) {
-        const struct ua *ua = ua_le->data;
-        for (call_le = list_head(ua_calls(ua)); call_le != NULL; call_le = call_le->next) {
-            if (call_le->data == c)
-                return true;
-        }
-    }
-    return false;
-}
-
 JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_ua_1hangup(
         JNIEnv *env, jobject obj, jlong ua, jlong call, jint code, jstring reason)
 {
@@ -1651,7 +1659,12 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1ismuted(
 {
     (void)env;
     (void)obj;
-    return audio_ismuted(call_audio((struct call *)call));
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_is_muted: call %ld not found in active calls\n", (long)call);
+        return false;
+    }
+    return audio_ismuted(call_audio(c));
 }
 
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1supported(
@@ -1659,7 +1672,12 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1supported(
 {
     (void)env;
     (void)obj;
-    return call_supported((struct call *)call, tags);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_supported: call %ld not found in active calls\n", (long)call);
+        return false;
+    }
+    return call_supported(c, tags);
 }
 
 JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1transfer(
@@ -1709,8 +1727,13 @@ JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1audio_1codecs(
         JNIEnv *env, jobject obj, jlong call)
 {
     (void)obj;
-    const struct aucodec *tx = audio_codec(call_audio((struct call *)call), true);
-    const struct aucodec *rx = audio_codec(call_audio((struct call *)call), false);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_audio_codecs: call %ld not found in active calls\n", (long)call);
+        return (*env)->NewStringUTF(env, "");
+    }
+    const struct aucodec *tx = audio_codec(call_audio(c), true);
+    const struct aucodec *rx = audio_codec(call_audio(c), false);
     char codec_buf[256];
     char *start = &(codec_buf[0]);
     unsigned int left = sizeof codec_buf;
@@ -1762,12 +1785,17 @@ JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1stats(
         JNIEnv *env, jobject obj, jlong call, jstring jStream)
 {
     (void)obj;
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_stats: call %ld not found in active calls\n", (long)call);
+        return (*env)->NewStringUTF(env, "");
+    }
     const char *native_stream = (*env)->GetStringUTFChars(env, jStream, 0);
     const struct stream *s;
     if (strcmp(native_stream, "audio") == 0)
-        s = audio_strm(call_audio((struct call *)call));
+        s = audio_strm(call_audio(c));
     else
-        s = video_strm(call_video((struct call *)call));
+        s = video_strm(call_video(c));
     const struct rtcp_stats *stats = stream_rtcp_stats(s);
     char stats_buf[256];
     int len;
@@ -1794,7 +1822,12 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1state(
 {
     (void)env;
     (void)obj;
-    return call_state((struct call *)call);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_state: call %ld not found in active calls\n", (long)call);
+        return 0;
+    }
+    return call_state(c);
 }
 
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1has_1video(
@@ -1810,7 +1843,12 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1replaces(
 {
     (void)env;
     (void)obj;
-    return call_supported((struct call *)call, REPLACES) ? true : false;
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_replaces: call %ld not found in active calls\n", (long)call);
+        return 0;
+    }
+    return call_supported(c, REPLACES) ? true : false;
 }
 
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1replace_1transfer(
@@ -1995,9 +2033,12 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1destroy(
     (void)obj;
     re_thread_enter();
     struct call *c = (struct call *)call;
-    if (call_is_active(c)) {
-        mem_deref(c);
+    if (!call_is_active(c)) {
+        LOGW("call_destroy: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
+        return;
     }
+    mem_deref(c);
     re_thread_leave();
 }
 
