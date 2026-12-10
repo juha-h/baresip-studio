@@ -206,6 +206,11 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 
     LOGD("ua event (%s) %s\n", bevent_str(ev), prm);
 
+    if (!call_is_active(call)) {
+        LOGW("ua event: call %ld not found in active calls\n", (long)call);
+        return;
+    }
+
     switch (ev) {
         case BEVENT_CREATE:
             len = re_snprintf(event_buf, sizeof event_buf, "create", "");
@@ -247,10 +252,6 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call ringing", "");
             break;
         case BEVENT_CALL_PROGRESS:
-            if (!call_is_active(call)) {
-                LOGW("BEVENT_CALL_PROGRESS: call %ld not found in active calls\n", (long)call);
-                return;
-            }
             ardir = sdp_media_rdir(stream_sdpmedia(audio_strm(call_audio(call))));
             len = re_snprintf(event_buf, sizeof event_buf, "call progress,%d", ardir);
             break;
@@ -258,10 +259,6 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call established", "");
             break;
         case BEVENT_CALL_REMOTE_SDP:
-            if (!call_is_active(call)) {
-                LOGW("BEVENT_CALL_REMOTE_SDP: call %ld not found in active calls\n", (long)call);
-                return;
-            }
             ardir = sdp_media_rdir(stream_sdpmedia(audio_strm(call_audio(call))));
             len = re_snprintf(event_buf, sizeof event_buf, "call update,%d,%ld", ardir, (long)event);
             break;
