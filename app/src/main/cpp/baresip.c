@@ -278,6 +278,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call answered", "");
             break;
         case BEVENT_CALL_REDIRECT:
+            if (!call_is_active(call)) {
+                LOGW("BEVENT_CALL_REDIRECT: call %ld not found in active calls\n", (long)call);
+                return;
+            }
             if (sdp_media_ldir(stream_sdpmedia(video_strm(call_video(call)))) != SDP_INACTIVE)
                 len = re_snprintf(event_buf, sizeof event_buf, "video call redirect,%s", prm + 4);
             else
@@ -1785,8 +1789,13 @@ JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1video_1codecs(
         JNIEnv *env, jobject obj, jlong call)
 {
     (void)obj;
-    const struct vidcodec *tx = video_codec(call_video((struct call *)call), true);
-    const struct vidcodec *rx = video_codec(call_video((struct call *)call), false);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_video_codecs: call %ld not found in active calls\n", (long)call);
+        return (*env)->NewStringUTF(env, "");
+    }
+    const struct vidcodec *tx = video_codec(call_video(c), true);
+    const struct vidcodec *rx = video_codec(call_video(c), false);
     char codec_buf[256];
     char *start = &(codec_buf[0]);
     unsigned int left = sizeof codec_buf;
@@ -1869,12 +1878,17 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1has_1video(
 {
     (void)env;
     (void)obj;
+    int res;
+    re_thread_enter();
     struct call *c = (struct call *)call;
     if (!call_is_active(c)) {
         LOGW("call_has_video: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
         return false;
     }
-    return call_has_video(c) ? true : false;
+    res = call_has_video(c) ? true : false;
+    re_thread_leave();
+    return res;
 }
 
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1replaces(
