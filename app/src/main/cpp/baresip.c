@@ -333,6 +333,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call transfer,%s", prm);
             break;
         case BEVENT_CALL_TRANSFER_FAILED:
+            if (!call_is_active(call)) {
+                LOGW("BEVENT_CALL_TRANSFER_FAILED: call %ld not found in active calls\n", (long)call);
+                return;
+            }
             call_hold(call, false);
             len = re_snprintf(event_buf, sizeof event_buf, "transfer failed,%s", prm);
             break;
@@ -340,6 +344,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call dtmf,%s", prm);
             break;
         case BEVENT_CALL_CLOSED:
+            if (!call_is_active(call)) {
+                LOGW("BEVENT_CALL_CLOSED: call %ld not found in active calls\n", (long)call);
+                return;
+            }
             tone = call_scode(call) ? translate_errorcode(call_scode(call)) : "";
             len = re_snprintf(event_buf, sizeof event_buf, "call closed,%s,%s", prm, tone);
             break;
@@ -1514,7 +1522,13 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_ua_1answer(
     (void)obj;
     LOGD("answering ua/call %ld/%ld with video mode %d\n", (long)ua, (long)call, vidMode);
     re_thread_enter();
-    ua_answer((struct ua *)ua, (struct call *)call, (enum vidmode)vidMode);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("ua_answer: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
+        return;
+    }
+    ua_answer((struct ua *)ua, c, (enum vidmode)vidMode);
     re_thread_leave();
 }
 
@@ -1598,6 +1612,14 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1connect(
     const char *native_peer = (*env)->GetStringUTFChars(env, jPeer, 0);
     LOGD("connecting call %ld to %s\n", (long)call, native_peer);
     re_thread_enter();
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_connect: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
+        if (native_peer)
+            (*env)->ReleaseStringUTFChars(env, jPeer, native_peer);
+        return EINVAL;
+    }
     if (!engine_running) {
         re_thread_leave();
         if (native_peer)
@@ -1606,7 +1628,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1connect(
     }
     struct pl pl;
     pl_set_str(&pl, native_peer);
-    int err = call_connect((struct call *)call, &pl);
+    int err = call_connect(c, &pl);
     re_thread_leave();
     if (err)
         LOGW("call_connect error: %d\n", err);
@@ -1623,7 +1645,14 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_Api_call_1notify_1sipfrag(
     const char *native_reason = (*env)->GetStringUTFChars(env, reason, 0);
     LOGD("notifying call %ld/%s\n", (long)call, native_reason);
     re_thread_enter();
-    (void)call_notify_sipfrag((struct call *)call, native_code, native_reason);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_notify_sipfrag: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
+        (*env)->ReleaseStringUTFChars(env, reason, native_reason);
+        return;
+    }
+    (void)call_notify_sipfrag(c, native_code, native_reason);
     re_thread_leave();
     (*env)->ReleaseStringUTFChars(env, reason, native_reason);
 }
@@ -1778,7 +1807,12 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1duration(
 {
     (void)env;
     (void)obj;
-    return (jint)call_duration((struct call *)call);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_duration: call %ld not found in active calls\n", (long)call);
+        return 0;
+    }
+    return (jint)call_duration(c);
 }
 
 JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1stats(
@@ -1873,7 +1907,12 @@ JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1peer_1uri(
         JNIEnv *env, jobject obj, jlong call)
 {
     (void)obj;
-    const char *uri = call_peeruri((struct call *)call);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_peer_uri: call %ld not found in active calls\n", (long)call);
+        return (*env)->NewStringUTF(env, "");
+    }
+    const char *uri = call_peeruri(c);
     if (uri)
         return (*env)->NewStringUTF(env, uri);
     return (*env)->NewStringUTF(env, "");
@@ -1883,7 +1922,12 @@ JNIEXPORT jstring JNICALL Java_com_tutpro_baresip_plus_Api_call_1diverter_1uri(
         JNIEnv *env, jobject obj, jlong call)
 {
     (void)obj;
-    const char *uri = call_diverteruri((struct call *)call);
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_diverter_uri: call %ld not found in active calls\n", (long)call);
+        return (*env)->NewStringUTF(env, "");
+    }
+    const char *uri = call_diverteruri(c);
     if (uri)
         return (*env)->NewStringUTF(env, uri);
     return (*env)->NewStringUTF(env, "");
