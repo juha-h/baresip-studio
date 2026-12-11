@@ -1,0 +1,1 @@
+- Added call, network, and DNS related safeguards to prevent possible crashes
