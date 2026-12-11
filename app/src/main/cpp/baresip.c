@@ -1869,7 +1869,12 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1has_1video(
 {
     (void)env;
     (void)obj;
-    return call_has_video((struct call *)call) ? true : false;
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_has_video: call %ld not found in active calls\n", (long)call);
+        return false;
+    }
+    return call_has_video(c) ? true : false;
 }
 
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1replaces(
