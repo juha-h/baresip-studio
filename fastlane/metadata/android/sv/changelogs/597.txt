@@ -1,0 +1,2 @@
+- Uppgraderad API-nivå för mål-SDK till 37 (Android 17)
+- Nya översättningar (kinesiska, svenska)
