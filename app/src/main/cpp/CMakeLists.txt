@@ -95,4 +95,5 @@ target_link_libraries(
         lib_zrtpcppcore
         lib_sndfile
         z
-        log)
+        log
+        c++_shared)

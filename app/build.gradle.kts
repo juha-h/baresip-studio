@@ -22,7 +22,7 @@ configure<ApplicationExtension> {
         @Suppress("UnstableApiUsage")
         externalNativeBuild {
             cmake {
-                cFlags += "-DHAVE_INTTYPES_H -lstdc++"
+                cFlags += "-DHAVE_INTTYPES_H"
                 arguments.addAll(listOf("-DANDROID_STL=c++_shared", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384"))
             }
         }
