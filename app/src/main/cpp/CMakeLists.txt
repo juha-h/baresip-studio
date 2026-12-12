@@ -177,4 +177,5 @@ target_link_libraries(
         z
         log
         camera2ndk
-        mediandk)
+        mediandk
+        c++_shared)
