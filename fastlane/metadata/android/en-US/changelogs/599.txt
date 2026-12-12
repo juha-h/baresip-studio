@@ -1,0 +1,2 @@
+- Added more safety guards in order avoid race condition related crashes
+- New translations (Swedish)
