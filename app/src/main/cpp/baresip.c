@@ -279,11 +279,8 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call transfer,%s", prm);
             break;
         case BEVENT_CALL_TRANSFER_FAILED:
-            if (!call_is_active(call)) {
-                LOGW("BEVENT_CALL_TRANSFER_FAILED: call %ld not found in active calls\n", (long)call);
-                return;
-            }
-            call_hold(call, false);
+            if (call_is_active(call))
+                call_hold(call, false);
             len = re_snprintf(event_buf, sizeof event_buf, "transfer failed,%s", prm);
             break;
         case BEVENT_CALL_DTMF_START:
