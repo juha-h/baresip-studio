@@ -290,11 +290,10 @@ static void event_handler(enum bevent_ev ev, struct bevent *event, void *arg)
             len = re_snprintf(event_buf, sizeof event_buf, "call dtmf,%s", prm);
             break;
         case BEVENT_CALL_CLOSED:
-            if (!call_is_active(call)) {
-                LOGW("BEVENT_CALL_CLOSED: call %ld not found in active calls\n", (long)call);
-                return;
-            }
-            tone = call_scode(call) ? translate_errorcode(call_scode(call)) : "";
+            if (!call_is_active(call))
+                tone = "";
+            else
+                tone = call_scode(call) ? translate_errorcode(call_scode(call)) : "";
             len = re_snprintf(event_buf, sizeof event_buf, "call closed,%s,%s", prm, tone);
             break;
         case BEVENT_MWI_NOTIFY:
