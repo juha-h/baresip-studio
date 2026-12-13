@@ -1,5 +1,5 @@
-- Lade till alternativ för konferenssamtalskonto
-- Lade till ACCESS_LOCAL_NETWORK-behörighet för API 37
-- Åtgärdade uppgraderingen av baresip app genom att byta namn på PSTN-kontots användarnamn.
-- Uppdaterade fullständig beskrivning
-- Översatt med Weblate (svenska, kinesiska)
+- Lade till alternativet Konferenssamtal för konton
+- Lade till behörigheten ACCESS_LOCAL_NETWORK för API 37
+- Åtgärdade problem vid uppgradering av baresip-appen genom att byta namn på PSTN-kontots identifierare
+- Uppdaterade den fullständiga beskrivningen
+- Översatt med Weblate (svenska och kinesiska)

@@ -1,3 +1,3 @@
-- Åtgärdat uppdatering av status för skickat SIP-meddelande
-- Lade till skyddsåtgärder för nätverksrelaterade API-funktioner
+- Rättade statusuppdateringen för skickade SIP-meddelanden
+- Lade till skyddsåtgärder i nätverksrelaterade API-funktioner
 - Nya översättningar (svenska)

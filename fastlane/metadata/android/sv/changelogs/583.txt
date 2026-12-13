@@ -1,1 +1,1 @@
-- Undvik krasch när SMS/MMS skickas via baresip av en extern applikation
+- Undvik att appen kraschar när en extern app skickar SMS/MMS via baresip
