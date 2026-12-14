@@ -54,7 +54,7 @@ fun AboutScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.about_title),
+                        text = stringResource(R.string.about_title_plus),
                         fontWeight = FontWeight.Bold
                     )
                 },
