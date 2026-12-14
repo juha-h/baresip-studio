@@ -17,7 +17,35 @@ typedef struct baresip_context
 
 BaresipContext g_ctx;
 
-static volatile bool engine_running = false;
+typedef enum {
+    ENGINE_STOPPED = 0,
+    ENGINE_STARTING,
+    ENGINE_RUNNING,
+    ENGINE_STOPPING
+} engine_state_t;
+
+static volatile engine_state_t engine_state = ENGINE_STOPPED;
+static pthread_mutex_t engine_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+static engine_state_t get_engine_state(void)
+{
+    pthread_mutex_lock(&engine_mutex);
+    engine_state_t state = engine_state;
+    pthread_mutex_unlock(&engine_mutex);
+    return state;
+}
+
+static void set_engine_state(engine_state_t state)
+{
+    pthread_mutex_lock(&engine_mutex);
+    engine_state = state;
+    pthread_mutex_unlock(&engine_mutex);
+}
+
+static inline bool engine_is_running(void)
+{
+    return get_engine_state() == ENGINE_RUNNING;
+}
 
 enum
 {
@@ -515,11 +543,11 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStart(
 {
     LOGI("starting baresip\n");
 
-    if (engine_running) {
-        LOGW("baresip engine is already running, skipping start\n");
+    if (engine_state != ENGINE_STOPPED) {
+        LOGW("baresip engine is not stopped (state=%d), skipping start\n", engine_state);
         return;
     }
-    engine_running = true;
+    set_engine_state(ENGINE_STARTING);
 
     int err;
     char start_error[64] = "";
@@ -644,9 +672,11 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStart(
     (*env)->CallVoidMethod(env, g_ctx.mainActivityObj, startedId);
 
     LOGI("running main loop ...\n");
+    set_engine_state(ENGINE_RUNNING);
     err = re_main(signal_handler);
 
 out:
+    set_engine_state(ENGINE_STOPPING);
     if (err) {
         LOGE("stopping UAs due to error: (%d)\n", err);
         ua_stop_all(true);
@@ -687,7 +717,7 @@ out:
     (*env)->ReleaseStringUTFChars(env, jAddrs, addrs);
     (*env)->ReleaseStringUTFChars(env, jSoftware, software);
 
-    engine_running = false;
+    set_engine_state(ENGINE_STOPPED);
 }
 
 JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStop(
@@ -1252,7 +1282,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_Api_ua_1register(JNIEnv *env, job
     (void)obj;
     LOGD("registering UA '%ld'\n", (long)ua);
     re_thread_enter();
-    if (!engine_running) {
+    if (!engine_is_running()) {
         re_thread_leave();
         return ENODEV;
     }
@@ -1272,7 +1302,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_Api_ua_1unregister(
     (void)env;
     (void)obj;
     re_thread_enter();
-    if (!engine_running) {
+    if (!engine_is_running()) {
         re_thread_leave();
         return;
     }
@@ -1303,7 +1333,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_Api_ua_1destroy(JNIEnv *env, jobj
     (void)obj;
     LOGD("destroying ua %ld\n", (long)ua);
     re_thread_enter();
-    if (!engine_running) {
+    if (!engine_is_running()) {
         re_thread_leave();
         return;
     }
@@ -1505,7 +1535,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_Api_call_1connect(
             (*env)->ReleaseStringUTFChars(env, jPeer, native_peer);
         return EINVAL;
     }
-    if (!engine_running) {
+    if (!engine_is_running()) {
         re_thread_leave();
         if (native_peer)
             (*env)->ReleaseStringUTFChars(env, jPeer, native_peer);
@@ -1969,7 +1999,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_Api_net_1use_1nameserver(
         count++;
     }
     re_thread_enter();
-    if (!engine_running || !baresip_network()) {
+    if (!engine_is_running() || !baresip_network()) {
         re_thread_leave();
         return ENODEV;
     }
@@ -1991,7 +2021,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_Api_net_1add_1address_1ifname(
     if (0 == sa_set_str(&temp_sa, addr, 0)) {
         sa_ntop(&temp_sa, buf, 256);
         re_thread_enter();
-        if (!engine_running || !baresip_network()) {
+        if (!engine_is_running() || !baresip_network()) {
             re_thread_leave();
             res = ENODEV;
         } else {
@@ -2023,7 +2053,7 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_Api_net_1rm_1address(
     if (0 == sa_set_str(&temp_sa, native_ip, 0)) {
         sa_ntop(&temp_sa, buf, 256);
         re_thread_enter();
-        if (!engine_running || !baresip_network()) {
+        if (!engine_is_running() || !baresip_network()) {
             re_thread_leave();
             res = ENODEV;
         } else {
@@ -2045,7 +2075,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_Api_uag_1reset_1transp(
     (void)obj;
     LOGD("resetting transports (%d, %d)\n", reg, reinvite);
     re_thread_enter();
-    if (!engine_running || !uag_sip()) {
+    if (!engine_is_running() || !uag_sip()) {
         re_thread_leave();
         return;
     }
@@ -2077,7 +2107,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_Api_net_1debug(JNIEnv *env, jobje
     (void)env;
     (void)obj;
     re_thread_enter();
-    if (!engine_running || !baresip_network()) {
+    if (!engine_is_running() || !baresip_network()) {
         re_thread_leave();
         return;
     }
@@ -2090,7 +2120,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_Api_net_1dns_1debug(JNIEnv *env, 
     (void)env;
     (void)obj;
     re_thread_enter();
-    if (!engine_running || !baresip_network()) {
+    if (!engine_is_running() || !baresip_network()) {
         re_thread_leave();
         return;
     }
