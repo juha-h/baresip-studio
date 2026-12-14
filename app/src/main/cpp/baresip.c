@@ -443,7 +443,6 @@ static void mqueue_handler(int id, void *data, void *arg)
 {
     (void)arg;
     if (id == ID_UA_STOP_ALL) {
-        engine_running = false;
         LOGD("calling ua_stop_all with force %u\n", (unsigned)(uintptr_t)data);
         ua_stop_all((bool)(uintptr_t)data);
     }
@@ -520,6 +519,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStart(
         LOGW("baresip engine is already running, skipping start\n");
         return;
     }
+    engine_running = true;
 
     int err;
     char start_error[64] = "";
@@ -644,12 +644,9 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStart(
     (*env)->CallVoidMethod(env, g_ctx.mainActivityObj, startedId);
 
     LOGI("running main loop ...\n");
-    engine_running = true;
     err = re_main(signal_handler);
-    engine_running = false;
 
 out:
-    engine_running = false;
     if (err) {
         LOGE("stopping UAs due to error: (%d)\n", err);
         ua_stop_all(true);
@@ -689,6 +686,8 @@ out:
     (*env)->ReleaseStringUTFChars(env, jPath, path);
     (*env)->ReleaseStringUTFChars(env, jAddrs, addrs);
     (*env)->ReleaseStringUTFChars(env, jSoftware, software);
+
+    engine_running = false;
 }
 
 JNIEXPORT void JNICALL Java_com_tutpro_baresip_BaresipService_baresipStop(
