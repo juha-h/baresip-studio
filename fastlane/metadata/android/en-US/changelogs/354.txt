@@ -1,0 +1,1 @@
+- Improved prevention of random startup related crash
