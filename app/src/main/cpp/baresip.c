@@ -790,6 +790,15 @@ out:
     (*env)->ReleaseStringUTFChars(env, jAddrs, addrs);
     (*env)->ReleaseStringUTFChars(env, jSoftware, software);
 
+    if (g_ctx.mainActivityClz) {
+        (*env)->DeleteGlobalRef(env, g_ctx.mainActivityClz);
+        g_ctx.mainActivityClz = NULL;
+    }
+    if (g_ctx.mainActivityObj) {
+        (*env)->DeleteGlobalRef(env, g_ctx.mainActivityObj);
+        g_ctx.mainActivityObj = NULL;
+    }
+
     set_engine_state(ENGINE_STOPPED);
 }
 
