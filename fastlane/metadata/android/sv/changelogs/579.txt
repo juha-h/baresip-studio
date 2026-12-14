@@ -1,1 +1,1 @@
-- Åtgärdade flera problem relaterade till mobilsamtal från extern uppringare
+- Åtgärdade flera problem med mobilsamtal som rings från en extern uppringare

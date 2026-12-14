@@ -1,1 +1,1 @@
-- Lade till samtals, nätverks och DNS-relaterade skyddsåtgärder för att förhindra eventuella krascher
+- Lade till skyddsåtgärder för samtal, nätverk och DNS för att förebygga möjliga krascher

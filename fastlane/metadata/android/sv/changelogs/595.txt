@@ -1,1 +1,1 @@
-- Undvik potentiella krascher relaterade till kontostatusmeddelanden
+- Undvik krascher kopplade till aviseringar om kontostatus

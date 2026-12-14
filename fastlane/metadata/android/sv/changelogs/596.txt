@@ -1,2 +1,2 @@
-- Lade till kontoinställning för ringsignal och förbättrade den globala ljudinställningen för ringsignaler
-- Ljudrelaterad korrigering från uppströmskälla
+- Lade till en ringsignalsinställning för konton och förbättrade den globala ljudinställningen för ringsignaler
+- Lade till en ljudrelaterad korrigering från uppströmsprojektet

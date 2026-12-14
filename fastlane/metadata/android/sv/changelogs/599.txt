@@ -1,0 +1,2 @@
+- Fler skyddsåtgärder infördes för att förhindra krascher till följd av kapplöpningsvillkor
+- Nya översättningar (svenska)
