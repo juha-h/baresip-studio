@@ -108,6 +108,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.io.ByteArrayOutputStream
 
@@ -1578,18 +1579,25 @@ object Utils {
                 @Suppress("DEPRECATION")
                 SmsManager.getDefault()
 
-            val sentIntent = Intent(ctx, SmsSentReceiver::class.java).apply {
-                putExtra("aor", aor)
-                putExtra("time", time)
+            val parts = smsManager.divideMessage(message)
+            val sentIntents = ArrayList<PendingIntent>(parts.size)
+            for (partIndex in parts.indices) {
+                val sentIntent = Intent(ctx, SmsSentReceiver::class.java).apply {
+                    putExtra("aor", aor)
+                    putExtra("time", time)
+                    data = Uri.parse("baresip://sms-sent/$time/$partIndex")
+                }
+                sentIntents.add(
+                    PendingIntent.getBroadcast(
+                        ctx, partIndex, sentIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
             }
-            val sentPI = PendingIntent.getBroadcast(
-                ctx, time.toInt(), sentIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
 
-            pendingSms.add(Pair(aor, time))
-            smsManager.sendTextMessage(destination, null, message, sentPI, null)
-            Log.d(TAG, "Sent SMS message trigger to $destination for $time")
+            pendingSms[Pair(aor, time)] = PendingSms(parts.size)
+            smsManager.sendMultipartTextMessage(destination, null, parts, sentIntents, null)
+            Log.d(TAG, "Sent SMS message trigger to $destination for $time (${parts.size} parts)")
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to send SMS: ${e.message}")
@@ -1597,6 +1605,41 @@ object Utils {
             false
         }
     }
+
+    fun onSmsPartSent(aor: String, time: Long, resultCode: Int) {
+        val reason = when (resultCode) {
+            Activity.RESULT_OK -> null
+            SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "Generic failure"
+            SmsManager.RESULT_ERROR_RADIO_OFF -> "Radio off"
+            SmsManager.RESULT_ERROR_NULL_PDU -> "Null PDU"
+            SmsManager.RESULT_ERROR_NO_SERVICE -> "No service"
+            else -> "Failed ($resultCode)"
+        }
+        val key = Pair(aor, time)
+        val completedStatus = synchronized(pendingSms) {
+            val status = pendingSms[key]
+            if (status == null) {
+                reason
+            } else {
+                if (reason != null && status.failureReason == null)
+                    status.failureReason = reason
+                status.remainingParts--
+                if (status.remainingParts == 0) {
+                    pendingSms.remove(key)
+                    status.failureReason
+                } else {
+                    return
+                }
+            }
+        }
+
+        if (completedStatus == null)
+            Message.updateMessageStatus(aor, time, MESSAGE_UP)
+        else
+            Message.updateMessageStatus(aor, time, MESSAGE_UP_FAIL, completedStatus)
+    }
+
+    private class PendingSms(var remainingParts: Int, var failureReason: String? = null)
 
     suspend fun sendMms(ctx: Context, aor: String, destination: String, text: String, images: List<String>, time: Long):
             Boolean = withContext(Dispatchers.IO) {
@@ -1658,13 +1701,7 @@ object Utils {
         return res
     }
 
-    private val pendingSms = ConcurrentLinkedQueue<Pair<String, Long>>()
-
-    fun popPendingSms(): Pair<String, Long>? {
-        val res = pendingSms.poll()
-        Log.d(TAG, "Popped pending SMS: $res (remaining: ${pendingSms.size})")
-        return res
-    }
+    private val pendingSms = ConcurrentHashMap<Pair<String, Long>, PendingSms>()
 
     val isMmsInProgress: Boolean
         get() = !pendingMms.isEmpty() || isIncomingMmsInProgress
