@@ -1929,7 +1929,7 @@ class BaresipService: Service() {
 
         val ua = UserAgent.ofUap(uap)
         if (ua != null && ua.account.isMobile) {
-            val user = Utils.uriUserPart(uri)
+            val user = Utils.uriUnescape(Utils.uriUserPart(uri))
             if (user == "*#06#") {
                 val imei = getDeviceId(this)
                 postServiceEvent(ServiceEvent("imei", arrayListOf(uap, user, imei), System.nanoTime()))
@@ -2758,9 +2758,15 @@ class BaresipService: Service() {
     @SuppressLint("MissingPermission")
     private fun sendUssd(ussdCode: String) {
         val uap = uas.value.find { it.account.isMobile }?.uap ?: 0L
-        val tm = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+        val cleanCode = Utils.uriUnescape(ussdCode)
+        val voiceSubId = SubscriptionManager.getDefaultVoiceSubscriptionId()
+        val telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+        val tm = if (voiceSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+            telephonyManager.createForSubscriptionId(voiceSubId)
+        else
+            telephonyManager
         try {
-            tm.sendUssdRequest(ussdCode, object : TelephonyManager.UssdResponseCallback() {
+            tm.sendUssdRequest(cleanCode, object : TelephonyManager.UssdResponseCallback() {
                 override fun onReceiveUssdResponse(
                     telephonyManager: TelephonyManager,
                     request: String,
@@ -2777,18 +2783,35 @@ class BaresipService: Service() {
                     failureCode: Int
                 ) {
                     super.onReceiveUssdResponseFailed(telephonyManager, request, failureCode)
-                    Log.d(TAG, "USSD response for $request failed with code $failureCode")
-                    val error = when (failureCode) {
-                        TelephonyManager.USSD_RETURN_FAILURE -> getString(R.string.ussd_failed)
-                        TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL -> getString(R.string.ussd_service_unavailable)
-                        else -> getString(R.string.ussd_unknown_error)
-                    }
-                    postServiceEvent(ServiceEvent("ussd fail", arrayListOf(uap, request, error), System.nanoTime()))
+                    Log.d(TAG, "USSD response for $request failed with code $failureCode, placing Telecom PSTN call fallback")
+                    placePstnCall(cleanCode)
                 }
             }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
-            Log.e(TAG, "Exception sending USSD request: ${e.message}")
-            toast(getString(R.string.ussd_failed))
+            Log.e(TAG, "Exception sending USSD request: ${e.message}, placing Telecom PSTN call fallback")
+            placePstnCall(cleanCode)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun placePstnCall(ussdCode: String) {
+        val uap = uas.value.find { it.account.isMobile }?.uap ?: 0L
+        val telecomManager = getSystemService(TELECOM_SERVICE) as TelecomManager
+        val phoneAccountHandle = if (VERSION.SDK_INT >= 29) Utils.pstnAccountHandle(this) else null
+        val extras = Bundle().apply {
+            if (phoneAccountHandle != null) {
+                putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, phoneAccountHandle)
+            }
+        }
+        val telecomUri = Uri.fromParts("tel", ussdCode, null)
+        try {
+            Log.i(TAG, "Placing Telecom PSTN call for USSD code $telecomUri")
+            postServiceEvent(ServiceEvent("ussd response", arrayListOf(uap, ussdCode, ""), System.nanoTime()))
+            telecomManager.placeCall(telecomUri, extras)
+        } catch (e: Exception) {
+            Log.e(TAG, "Fallback placeCall failed: ${e.message}")
+            val error = getString(R.string.ussd_failed)
+            postServiceEvent(ServiceEvent("ussd fail", arrayListOf(uap, ussdCode, error), System.nanoTime()))
         }
     }
 

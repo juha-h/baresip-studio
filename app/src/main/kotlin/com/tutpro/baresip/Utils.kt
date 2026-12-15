@@ -426,7 +426,7 @@ object Utils {
     }
 
     fun isUssd(uri: String): Boolean {
-        val u = uriUserPart(uri).replace("%23", "#")
+        val u = uriUnescape(uriUserPart(uri))
         // Must start with * or # and must end with #, but exclude "Secret Code" pattern (*#*#...#*#*)
         return (u.startsWith("*") || u.startsWith("#")) && u.endsWith("#") && !u.startsWith("*#*#")
     }

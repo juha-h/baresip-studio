@@ -2781,7 +2781,9 @@ fun handleServiceEvent(ctx: Context, viewModel: ViewModel, event: String, params
                 history.startTime = GregorianCalendar()
                 history.add()
             }
-            handleDialog(ctx, ctx.getString(R.string.info), params[2] as String)
+            val response = params[2] as String
+            if (response.isNotEmpty())
+                handleDialog(ctx, ctx.getString(R.string.info), response)
             handleNextEvent()
             return
         }
