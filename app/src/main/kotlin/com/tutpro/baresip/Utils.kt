@@ -1585,7 +1585,7 @@ object Utils {
                 val sentIntent = Intent(ctx, SmsSentReceiver::class.java).apply {
                     putExtra("aor", aor)
                     putExtra("time", time)
-                    data = Uri.parse("baresip://sms-sent/$time/$partIndex")
+                    data = "baresip://sms-sent/$time/$partIndex".toUri()
                 }
                 sentIntents.add(
                     PendingIntent.getBroadcast(
