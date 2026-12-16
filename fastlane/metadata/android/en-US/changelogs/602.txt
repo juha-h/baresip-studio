@@ -1,0 +1,4 @@
+- Added support for sending multipart SMS messages
+- Fixed sending of USSD requests
+- Fixed memory leak
+- New translations (Swedish)
