@@ -1,0 +1,4 @@
+- Lade till stöd för att skicka flerdelade SMS-meddelanden
+- Åtgärdade skickandet av USSD-förfrågningar
+- Åtgärdade minnesläckor
+- Nya översättningar (svenska)
