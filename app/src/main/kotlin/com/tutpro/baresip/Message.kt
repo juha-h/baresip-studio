@@ -111,7 +111,7 @@ class Message(val aor: String, val peerUri: String, val message: String, val tim
             val updatedMessages = synchronized(BaresipService.messagesLock) {
                 BaresipService.messages.toMutableList()
             }
-            for ((index, message) in updatedMessages.withIndex().reversed())
+            for ([index, message] in updatedMessages.withIndex().reversed())
                 if (message.aor == aor && message.timeStamp == time) {
                     val newMessage = Message(
                         message.aor,

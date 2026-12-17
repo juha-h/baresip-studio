@@ -264,7 +264,7 @@ object Utils {
     }
 
     private fun String.replace(vararg pairs: Pair<String, String>): String =
-            pairs.fold(this) { acc, (old, new) -> acc.replace(old, new, ignoreCase = true) }
+            pairs.fold(this) { acc, [old, new] -> acc.replace(old, new, ignoreCase = true) }
 
     fun uriUnescape(uri: String): String {
         return uri.replace("%2B" to "+", "%3A" to ":", "%3B" to ";", "%40" to "@", "%3D" to "=",
@@ -1477,7 +1477,7 @@ object Utils {
     }
 
     fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-        val (height: Int, width: Int) = options.outHeight to options.outWidth
+        val [height: Int, width: Int] = options.outHeight to options.outWidth
         var inSampleSize = 1
         if (height > reqHeight || width > reqWidth) {
             val halfHeight = height / 2
@@ -1657,7 +1657,7 @@ object Utils {
 
             if (images.isNotEmpty()) {
                 val perImageBudget = MAX_MMS_IMAGES_SIZE / images.size
-                for ((index, path) in images.withIndex()) {
+                for ([index, path] in images.withIndex()) {
                     val file = File(path)
                     if (file.exists()) {
                         val bytes = resizeImageForMms(file, perImageBudget)

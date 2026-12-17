@@ -335,7 +335,6 @@ private fun ContactScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(
     title: String,

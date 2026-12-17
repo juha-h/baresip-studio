@@ -1622,7 +1622,7 @@ private fun CallUriRow(
                             itemsIndexed(
                                 items = filteredSuggestions,
                                 key = { index, item -> "${item.first.id()}:${item.third?.uri ?: ""}:${item.third?.label ?: ""}:$index" }
-                            ) { _, (contact, annotatedName, matchingUri) ->
+                            ) { _, [contact, annotatedName, matchingUri] ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -2001,7 +2001,7 @@ private fun CallRow(
                                                 itemsIndexed(
                                                     items = filteredSuggestions,
                                                     key = { index, item -> "${item.first.id()}:${item.third?.uri ?: ""}:${item.third?.label ?: ""}:$index" }
-                                                ) { _, (contact, annotatedName, matchingUri) ->
+                                                ) { _, [contact, annotatedName, matchingUri] ->
                                                     Box(
                                                         modifier = Modifier
                                                             .fillMaxWidth()

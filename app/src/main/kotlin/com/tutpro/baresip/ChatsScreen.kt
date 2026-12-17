@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -156,7 +155,6 @@ private fun ChatsScreen(navController: NavController, account: Account) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(
     navController: NavController,
@@ -549,7 +547,7 @@ private fun NewChatPeer(navController: NavController, account: Account) {
                             itemsIndexed(
                                 items = filteredSuggestions,
                                 key = { index, item -> "${item.first.id()}:${item.third?.uri ?: ""}:${item.third?.label ?: ""}:$index" }
-                            ) { _, (contact, annotatedName, matchingUri) ->
+                            ) { _, [contact, annotatedName, matchingUri] ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()

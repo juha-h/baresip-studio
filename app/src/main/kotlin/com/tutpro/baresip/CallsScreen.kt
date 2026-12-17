@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -141,7 +140,6 @@ private fun CallsScreen(navController: NavController, viewModel: ViewModel, aor:
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBar(navController: NavController, ua: UserAgent, callHistory: MutableState<List<CallRow>>) {
 
@@ -474,7 +472,8 @@ private fun Calls(
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         var count = 1
-                        for ((direction, _, _, recording) in callRow.details) {
+                        @Suppress("UNUSED_VARIABLE")
+                        for ((direction, startTime, stopTime, recording) in callRow.details) {
                             if (recording.isNotEmpty() && recording[0] != "") recordings = true
                             if (count > 3) continue
                             Icon(
@@ -550,7 +549,8 @@ private fun loadCallHistory(aor: String): MutableList<CallRow> {
 }
 
 private fun removeFromHistory(callHistory: MutableState<List<CallRow>>, callRow: CallRow) {
-    for ((_, startTime, stopTime, recording) in callRow.details) {
+    @Suppress("UNUSED_VARIABLE")
+    for ((direction, startTime, stopTime, recording) in callRow.details) {
         CallHistory.deleteRecordingFiles(recording.toTypedArray())
         BaresipService.callHistory.removeAll {
             it.startTime == startTime && it.stopTime == stopTime
