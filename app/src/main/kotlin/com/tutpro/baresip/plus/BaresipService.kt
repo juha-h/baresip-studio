@@ -273,7 +273,7 @@ class BaresipService: Service() {
                                 Log.d(TAG, "HotSpot addresses $hotSpotAddresses")
                                 if (hotSpotAddresses.isNotEmpty()) {
                                     var reset = false
-                                    for ((k, v) in hotSpotAddresses)
+                                    for ([k, v] in hotSpotAddresses)
                                         if (afMatch(k)) {
                                             if (Api.net_add_address_ifname(k, v) != 0)
                                                 Log.e(TAG, "Failed to add $v address $k")
@@ -294,7 +294,7 @@ class BaresipService: Service() {
                             Log.d(TAG, "HotSpot is disabled")
                             hotSpotIsEnabled = false
                             if (hotSpotAddresses.isNotEmpty()) {
-                                for ((k, _) in hotSpotAddresses)
+                                for ([k, _] in hotSpotAddresses)
                                     if (Api.net_rm_address(k) != 0)
                                         Log.e(TAG, "Failed to remove address $k")
                                 hotSpotAddresses = mapOf()
@@ -1955,7 +1955,7 @@ class BaresipService: Service() {
         val updatedMessages = synchronized(messagesLock) {
             messages.toMutableList()
         }
-        for ((index, message) in updatedMessages.withIndex().reversed()) {
+        for ([index, message] in updatedMessages.withIndex().reversed()) {
             if (message.timeStamp == timeStamp) {
                 val newDirection = if (responseCode < 300) MESSAGE_UP else MESSAGE_UP_FAIL
                 val newResponseCode = if (responseCode >= 300) responseCode else message.responseCode
@@ -3190,7 +3190,7 @@ class BaresipService: Service() {
 
     private fun resetCallVolume() {
         if (callVolume != 0)
-            for ((streamType, streamVolume) in origVolume) {
+            for ([streamType, streamVolume] in origVolume) {
                 am.setStreamVolume(streamType, streamVolume, 0)
                 Log.d(TAG, "Reset $streamType volume to ${am.getStreamVolume(streamType)}")
             }
@@ -3388,7 +3388,7 @@ class BaresipService: Service() {
             }
         }
         if (hotSpotIsEnabled)
-            for ((k, v) in hotSpotAddresses)
+            for ([k, v] in hotSpotAddresses)
                 if (afMatch(k)) addresses[k] = v
         return addresses
     }
