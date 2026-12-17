@@ -2005,7 +2005,7 @@ class BaresipService: Service() {
             }
         }
 
-        val executeCall = {
+        fun executeCall() {
             val handler = Handler(Looper.getMainLooper())
             handler.postDelayed({
                 val ua = UserAgent.ofUap(uap)
