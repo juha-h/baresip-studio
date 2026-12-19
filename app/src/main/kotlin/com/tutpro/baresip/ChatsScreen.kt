@@ -552,7 +552,9 @@ private fun NewChatPeer(navController: NavController, account: Account) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            val uri = matchingUri?.uri ?: contact.uris().firstOrNull()?.uri ?: contact.name()
+                                            val uri = matchingUri?.uri
+                                                ?: contact.uris().firstOrNull { !account.isMobile || it.uri.startsWith("tel:") }?.uri
+                                                ?: contact.name()
                                             newPeer = Utils.friendlyUri(uri, account, unique = true)
                                             showSuggestions = false
                                         }
@@ -608,24 +610,31 @@ private fun NewChatPeer(navController: NavController, account: Account) {
                         val normalizedInput = Utils.unaccent(input)
                         val numericInput = input.filter { c -> c.isDigit() || c == '+' }
                         val currentAor = account.aor
+                        val isMobile = account.isMobile
                         val e164Input = if (numericInput.isNotEmpty())
                             Utils.e164Uri("tel:$numericInput", account.countryCode).substring(4)
                         else
                             ""
                         BaresipService.contacts.flatMap { contact ->
                             val nameMatch = Utils.unaccent(contact.name()).contains(normalizedInput, ignoreCase = true)
-                            val uris = contact.uris().filter { !Utils.uriMatch(it.uri, currentAor) }
+                            val uris = contact.uris().filter { u ->
+                                !Utils.uriMatch(u.uri, currentAor) && (!isMobile || u.uri.startsWith("tel:"))
+                            }
                             val matchingUris = uris.filter { u ->
                                 (u.uri.startsWith("tel:") && numericInput.isNotEmpty() &&
                                         (u.uri.substring(4).contains(numericInput) ||
                                                 (e164Input != "" && u.uri.substring(4).contains(e164Input)))) ||
-                                        (u.uri.startsWith("sip:") &&
+                                        (!isMobile && u.uri.startsWith("sip:") &&
                                                 Utils.uriUserPart(u.uri).contains(normalizedInput, ignoreCase = true))
                             }
                             if (nameMatch) {
                                 val annotatedName = Utils.buildAnnotatedStringWithHighlight(contact.name(), input)
-                                if (uris.isEmpty())
-                                    listOf(Triple(contact, annotatedName, null))
+                                if (uris.isEmpty()) {
+                                    if (!isMobile)
+                                        listOf(Triple(contact, annotatedName, null))
+                                    else
+                                        emptyList()
+                                }
                                 else
                                     uris.map { Triple(contact, annotatedName, it) }
                             }
