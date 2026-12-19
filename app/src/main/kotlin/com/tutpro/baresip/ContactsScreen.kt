@@ -138,6 +138,8 @@ private fun ContactsScreen(navController: NavController) {
                             writer.write("N:;${contact.name};;;\n")
                         if (contact.email.isNotEmpty())
                             writer.write("EMAIL:${contact.email}\n")
+                        if (contact.favorite)
+                            writer.write("X-FAVORITE:yes\n")
                         if (contact.avatarImage != null) {
                             val outputStreamPhoto = ByteArrayOutputStream()
                             contact.avatarImage!!.compress(Bitmap.CompressFormat.JPEG, 100, outputStreamPhoto)
@@ -188,6 +190,7 @@ private fun ContactsScreen(navController: NavController) {
 
                     var name = ""
                     var email = ""
+                    var favorite = false
                     val uris = mutableListOf<Contact.ContactUri>()
                     var photoBase64 = ""
                     var contactNo = 0
@@ -198,6 +201,7 @@ private fun ContactsScreen(navController: NavController) {
                             line.startsWith("BEGIN:VCARD", ignoreCase = true) -> {
                                 name = ""
                                 email = ""
+                                favorite = false
                                 uris.clear()
                                 photoBase64 = ""
                             }
@@ -209,6 +213,14 @@ private fun ContactsScreen(navController: NavController) {
                             }
                             line.startsWith("EMAIL", ignoreCase = true) -> {
                                 if (email.isEmpty()) email = line.substringAfter(":").trim()
+                            }
+                            line.startsWith("X-FAVORITE", ignoreCase = true) -> {
+                                favorite = line.substringAfter(":").trim().lowercase(Locale.ROOT) in setOf("yes", "true", "1", "y")
+                            }
+                            line.startsWith("CATEGORIES", ignoreCase = true) -> {
+                                val cat = line.substringAfter(":").trim()
+                                if (cat.contains("FAVORITE", ignoreCase = true) || cat.contains("STARRED", ignoreCase = true))
+                                    favorite = true
                             }
                             line.startsWith("TEL", ignoreCase = true) -> {
                                 val label = extractVcardLabel(line.substringBefore(":"))
@@ -259,6 +271,8 @@ private fun ContactsScreen(navController: NavController) {
                                                 existingContact.uris.add(u)
                                         if (existingContact.email.isEmpty() && email.isNotEmpty())
                                             existingContact.email = email
+                                        if (favorite)
+                                            existingContact.favorite = true
                                     }
                                     else
                                         newBaresipContacts.add(
@@ -268,7 +282,7 @@ private fun ContactsScreen(navController: NavController) {
                                                 email,
                                                 Utils.randomColor(),
                                                 contactId,
-                                                false
+                                                favorite
                                             )
                                         )
                                 }
