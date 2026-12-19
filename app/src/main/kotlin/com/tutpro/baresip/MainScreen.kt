@@ -2404,11 +2404,10 @@ private fun makeCall(ctx: Context, viewModel: ViewModel, uriText: String,
         }
         showSelectItemDialog.value = true
         return
-    } else if (uris.size == 1) {
+    } else if (uris.size == 1)
         uris[0].uri
-    } else {
+    else
         uriText
-    }
     val peerUri = if (Utils.isTelNumber(resolvedUriText))
         "tel:$resolvedUriText"
     else
