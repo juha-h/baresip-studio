@@ -1567,24 +1567,31 @@ private fun CallUriRow(
                                 val numericInput = input.filter { c -> c.isDigit() || c == '+' }
                                 val currentAor = viewModel.selectedAor.value
                                 val account = Account.ofAor(currentAor)
+                                val isMobile = account?.isMobile == true
                                 val e164Input = if (account != null && numericInput.isNotEmpty())
                                     Utils.e164Uri("tel:$numericInput", account.countryCode).substring(4)
                                 else
                                     ""
                                 filteredSuggestions = BaresipService.contacts.flatMap { contact ->
                                     val nameMatch = Utils.unaccent(contact.name()).contains(normalizedInput, ignoreCase = true)
-                                    val uris = contact.uris().filter { !Utils.uriMatch(it.uri, currentAor) }
+                                    val uris = contact.uris().filter { u ->
+                                        !Utils.uriMatch(u.uri, currentAor) && (!isMobile || u.uri.startsWith("tel:"))
+                                    }
                                     val matchingUris = uris.filter { u ->
                                         (u.uri.startsWith("tel:") && numericInput.isNotEmpty() &&
                                                 (u.uri.substring(4).contains(numericInput) ||
                                                         (e164Input != "" && u.uri.substring(4).contains(e164Input)))) ||
-                                                (u.uri.startsWith("sip:") &&
+                                                (!isMobile && u.uri.startsWith("sip:") &&
                                                         Utils.uriUserPart(u.uri).contains(normalizedInput, ignoreCase = true))
                                     }
                                     if (nameMatch) {
                                         val annotatedName = Utils.buildAnnotatedStringWithHighlight(contact.name(), input)
-                                        if (uris.isEmpty())
-                                            listOf(Triple(contact, annotatedName, null))
+                                        if (uris.isEmpty()) {
+                                            if (!isMobile)
+                                                listOf(Triple(contact, annotatedName, null))
+                                            else
+                                                emptyList()
+                                        }
                                         else
                                             uris.map { Triple(contact, annotatedName, it) }
                                     }
@@ -1697,9 +1704,13 @@ private fun CallUriRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            val uri = matchingUri?.uri ?: contact.uris().firstOrNull()?.uri ?: contact.name()
                                             val aor = viewModel.selectedAor.value
                                             val account = Account.ofAor(aor)
+                                            val uri = matchingUri?.uri
+                                                ?: contact.uris().firstOrNull {
+                                                    account == null || !account.isMobile || it.uri.startsWith("tel:")
+                                                }?.uri
+                                                ?: contact.name()
                                             if (account != null) {
                                                 val friendly = Utils.friendlyUri(ctx, uri, account, unique = true)
                                                 dialerState.callUri.value = friendly
@@ -2047,7 +2058,9 @@ private fun CallRow(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 var transferUri by remember { mutableStateOf("") }
-                                var filteredSuggestions by remember { mutableStateOf<List<Triple<Contact, AnnotatedString, Contact.ContactUri?>>>(emptyList()) }
+                                var filteredSuggestions by remember {
+                                    mutableStateOf<List<Triple<Contact, AnnotatedString, Contact.ContactUri?>>>(emptyList())
+                                }
                                 val focusRequester = remember { FocusRequester() }
                                 val lazyListState = rememberLazyListState()
                                 OutlinedTextField(
@@ -2060,17 +2073,27 @@ private fun CallRow(
                                                 val normalizedInput = Utils.unaccent(input)
                                                 val numericInput = input.filter { c -> c.isDigit() || c == '+' }
                                                 val currentAor = call.ua.account.aor
+                                                val isMobile = call.ua.account.isMobile
                                                 filteredSuggestions = BaresipService.contacts.flatMap { contact ->
-                                                    val nameMatch = Utils.unaccent(contact.name()).contains(normalizedInput, ignoreCase = true)
-                                                    val uris = contact.uris().filter { !Utils.uriMatch(it.uri, currentAor) }
+                                                    val nameMatch = Utils.unaccent(contact.name())
+                                                        .contains(normalizedInput, ignoreCase = true)
+                                                    val uris = contact.uris().filter { u ->
+                                                        !Utils.uriMatch(u.uri, currentAor) && (!isMobile || u.uri.startsWith("tel:"))
+                                                    }
                                                     val matchingUris = uris.filter { u ->
-                                                        (u.uri.startsWith("tel:") && numericInput.isNotEmpty() && u.uri.substring(4).contains(numericInput)) ||
-                                                                (u.uri.startsWith("sip:") && Utils.uriUserPart(u.uri).contains(normalizedInput, ignoreCase = true))
+                                                        (u.uri.startsWith("tel:") && numericInput.isNotEmpty() &&
+                                                                u.uri.substring(4).contains(numericInput)) ||
+                                                                (!isMobile && u.uri.startsWith("sip:") &&
+                                                                        Utils.uriUserPart(u.uri).contains(normalizedInput, ignoreCase = true))
                                                     }
                                                     if (nameMatch) {
                                                         val annotatedName = Utils.buildAnnotatedStringWithHighlight(contact.name(), input)
-                                                        if (uris.isEmpty())
-                                                            listOf(Triple(contact, annotatedName, null))
+                                                        if (uris.isEmpty()) {
+                                                            if (!isMobile)
+                                                                listOf(Triple(contact, annotatedName, null))
+                                                            else
+                                                                emptyList()
+                                                        }
                                                         else
                                                             uris.map { Triple(contact, annotatedName, it) }
                                                     }
