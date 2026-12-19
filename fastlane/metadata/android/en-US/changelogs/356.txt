@@ -1,0 +1,3 @@
+- Don't set Call button to green when USSD request is still in progress
+- Only show tel URI suggestions when account is mobile
+- Fixed SIP URI labels of contacts when contacts are imported
