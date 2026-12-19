@@ -211,7 +211,7 @@ private fun ContactsScreen(navController: NavController) {
                                 if (email.isEmpty()) email = line.substringAfter(":").trim()
                             }
                             line.startsWith("TEL", ignoreCase = true) -> {
-                                val label = if (line.contains("X-")) line.substringAfter("X-").substringBefore(":") else ""
+                                val label = extractVcardLabel(line.substringBefore(":"))
                                 val value = line.substringAfter(":").trim()
                                 val cleanValue = value.filterNot { setOf('-', ' ', '(', ')').contains(it) }
                                 if (cleanValue.isNotEmpty()) {
@@ -219,8 +219,8 @@ private fun ContactsScreen(navController: NavController) {
                                     if (uris.none { it.uri == telUri }) uris.add(Contact.ContactUri(telUri, label))
                                 }
                             }
-                            line.startsWith("X-SIP", ignoreCase = true) -> {
-                                val label = if (line.contains("X-")) line.substringAfter("X-").substringBefore(":") else ""
+                            line.startsWith("X-SIP", ignoreCase = true) || line.startsWith("SIP:", ignoreCase = true) || line.startsWith("SIP;", ignoreCase = true) -> {
+                                val label = extractVcardLabel(line.substringBefore(":"))
                                 val sipUri = line.substringAfter(":").trim()
                                 if (sipUri.isNotEmpty()) {
                                     val fullSipUri = if (sipUri.startsWith("sip:")) sipUri else "sip:$sipUri"
@@ -783,3 +783,39 @@ private fun ContactsContent(
     }
 }
 }
+
+private fun extractVcardLabel(header: String): String {
+    val params = header.split(";").drop(1)
+    for (param in params) {
+        val p = param.trim()
+        if (p.isEmpty()) continue
+        if (p.startsWith("X-", ignoreCase = true)) {
+            if (!p.equals("X-SIP", ignoreCase = true))
+                return p.substring(2)
+        } else if (p.startsWith("TYPE=", ignoreCase = true)) {
+            val typeVal = p.substring(5).trim()
+            val types = typeVal.split(",")
+            for (t in types) {
+                val cleanT = t.trim()
+                if (cleanT.startsWith("X-", ignoreCase = true)) {
+                    if (!cleanT.equals("X-SIP", ignoreCase = true))
+                        return cleanT.substring(2)
+                } else if (!setOf("VOICE", "PREF", "INTERNET", "TEXT", "PAGER", "FAX").contains(cleanT.uppercase(Locale.ROOT))) {
+                    return when (cleanT.uppercase(Locale.ROOT)) {
+                        "HOME" -> "Home"
+                        "WORK" -> "Work"
+                        "CELL", "MOBILE" -> "Mobile"
+                        else -> cleanT.lowercase(Locale.ROOT).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+                    }
+                }
+            }
+        } else {
+            val cleanP = p.uppercase(Locale.ROOT)
+            if (cleanP == "HOME") return "Home"
+            if (cleanP == "WORK") return "Work"
+            if (cleanP == "CELL" || cleanP == "MOBILE") return "Mobile"
+        }
+    }
+    return ""
+}
+
