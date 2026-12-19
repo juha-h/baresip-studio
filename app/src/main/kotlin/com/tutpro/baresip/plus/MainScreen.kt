@@ -2898,10 +2898,31 @@ private fun makeCall(ctx: Context, viewModel: ViewModel, uriText: String,
                      dialerState: ViewModel.DialerState, videoCall: Boolean, onHoldCallp: Long = 0L) {
     val aor = viewModel.selectedAor.value
     val ua = UserAgent.ofAor(aor) ?: return
-    val peerUri = if (Utils.isTelNumber(uriText))
-        "tel:$uriText"
+    val uris = Contact.contactUrisOfNameOrNumber(uriText, ua.account)
+    val resolvedUriText = if (uris.size > 1) {
+        selectItems.value = uris.map { it.label.ifEmpty { it.uri.substringAfter(":") } }
+        selectItemAction.value = { index ->
+            val uri = uris[index].uri
+            showSelectItemDialog.value = false
+            makeCall(
+                ctx,
+                viewModel,
+                if (Utils.isTelNumber(uri)) "tel:$uri" else uri,
+                dialerState,
+                videoCall,
+                onHoldCallp
+            )
+        }
+        showSelectItemDialog.value = true
+        return
+    } else if (uris.size == 1)
+        uris[0].uri
     else
         uriText
+    val peerUri = if (Utils.isTelNumber(resolvedUriText))
+        "tel:$resolvedUriText"
+    else
+        resolvedUriText
     val uri = if (Utils.isTelUri(peerUri)) {
         if (ua.account.isMobile)
             peerUri
@@ -3113,7 +3134,6 @@ private fun showCall(ctx: Context, viewModel: ViewModel, ua: UserAgent?, showCal
         viewModel.dialerState.showCallButton.value = true
         viewModel.dialerState.showCallConferenceButton.value = ua.account.conferenceCalls && !ua.account.isMobile
         viewModel.dialerState.showCallVideoButton.value = !ua.account.isMobile
-        viewModel.dialerState.callButtonsEnabled.value = true
         viewModel.dialerState.showSuggestions.value = false
         dialpadButtonEnabled.value = true
         if (BaresipService.isMicMuted) {
