@@ -1,0 +1,1 @@
+- Fixed updating of DNS servers when baresip starts
