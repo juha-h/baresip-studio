@@ -904,16 +904,6 @@ class BaresipService: Service() {
                 @Suppress("DEPRECATION")
                 allNetworks = cm.allNetworks.toMutableSet()
 
-            val activeNet = cm.activeNetwork
-            if (activeNet != null) {
-                val linkProps = cm.getLinkProperties(activeNet)
-                if (linkProps != null) {
-                    synchronized(dnsServers) {
-                        dnsServers = linkProps.dnsServers
-                    }
-                }
-            }
-
             updateDnsServers()
             updatePartialWakeLock()
 
@@ -3337,7 +3327,7 @@ class BaresipService: Service() {
     }
 
     private fun updateDnsServers(): Boolean {
-        if (!isServiceRunning || !isNativeReady || !dynDns) return false
+        if (!isServiceRunning || !dynDns) return false
         val servers = mutableListOf<InetAddress>()
         // Use DNS servers first from active network (if available)
         val activeNetwork = cm.activeNetwork
@@ -3356,13 +3346,12 @@ class BaresipService: Service() {
         // Update if change
         synchronized(dnsServers) {
             if (servers != dnsServers) {
-                if (isServiceRunning && Config.updateDnsServers(servers) != 0)
-                    Log.w(TAG, "Failed to update DNS servers '${servers}'")
-                else {
-                    // Log.d(TAG, "Updated DNS servers: '${servers}'")
-                    dnsServers = servers
-                    return true
+                if (isNativeReady) {
+                    if (Config.updateDnsServers(servers) != 0)
+                        Log.w(TAG, "Failed to update DNS servers '${servers}'")
                 }
+                dnsServers = servers
+                return true
             }
         }
         return false
