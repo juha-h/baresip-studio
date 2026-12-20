@@ -904,6 +904,16 @@ class BaresipService: Service() {
                 @Suppress("DEPRECATION")
                 allNetworks = cm.allNetworks.toMutableSet()
 
+            val activeNet = cm.activeNetwork
+            if (activeNet != null) {
+                val linkProps = cm.getLinkProperties(activeNet)
+                if (linkProps != null) {
+                    synchronized(dnsServers) {
+                        dnsServers = linkProps.dnsServers
+                    }
+                }
+            }
+
             updateDnsServers()
             updatePartialWakeLock()
 
@@ -2015,6 +2025,7 @@ class BaresipService: Service() {
 
         Handler(Looper.getMainLooper()).post {
             isNativeReady = true
+            updateDnsServers()
             addMobileUserAgent()
             Account.saveAccounts()
             CallHistory.save()
