@@ -1,0 +1,3 @@
+- Ställ inte in samtalsknappen på grönt medan en USSD-förfrågan fortfarande pågår
+- Visa endast tel-URI förslag när kontot är mobilt
+- Åtgärdade etiketter för SIP-URI:er hos kontakter vid import av kontakter

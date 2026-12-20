@@ -1,0 +1,1 @@
+- Behåll även kontakternas favoritstatus när du exporterar/importerar kontakter

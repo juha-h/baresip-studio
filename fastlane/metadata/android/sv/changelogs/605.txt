@@ -1,0 +1,1 @@
+- Åtgärdade uppdatering av DNS-servrar när baresip startar
