@@ -2089,6 +2089,7 @@ class BaresipService: Service() {
 
         Handler(Looper.getMainLooper()).post {
             isNativeReady = true
+            updateDnsServers()
             addMobileUserAgent()
             Account.saveAccounts()
             CallHistory.save()
@@ -3402,7 +3403,7 @@ class BaresipService: Service() {
     }
 
     private fun updateDnsServers(): Boolean {
-        if (!isServiceRunning || !isNativeReady || !dynDns) return false
+        if (!isServiceRunning || !dynDns) return false
         val servers = mutableListOf<InetAddress>()
         // Use DNS servers first from active network (if available)
         val activeNetwork = cm.activeNetwork
@@ -3421,13 +3422,12 @@ class BaresipService: Service() {
         // Update if change
         synchronized(dnsServers) {
             if (servers != dnsServers) {
-                if (isServiceRunning && Config.updateDnsServers(servers) != 0)
-                    Log.w(TAG, "Failed to update DNS servers '${servers}'")
-                else {
-                    // Log.d(TAG, "Updated DNS servers: '${servers}'")
-                    dnsServers = servers
-                    return true
+                if (isNativeReady) {
+                    if (Config.updateDnsServers(servers) != 0)
+                        Log.w(TAG, "Failed to update DNS servers '${servers}'")
                 }
+                dnsServers = servers
+                return true
             }
         }
         return false
