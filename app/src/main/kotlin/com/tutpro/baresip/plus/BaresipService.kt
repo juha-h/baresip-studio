@@ -978,9 +978,15 @@ class BaresipService: Service() {
                     "baresip v${BuildConfig.VERSION_NAME} " +
                             "(Android ${VERSION.RELEASE}/${System.getProperty("os.arch") ?: "?"})"
 
+                val currentDnsServers = getDnsServers()
+                val dnsServersStr = if (dynDns) Config.dnsServersString(currentDnsServers) else ""
+                if (dynDns && dnsServersStr.isNotEmpty())
+                    dnsServers = currentDnsServers
+
                 baresipStart(
                     filesPath,
                     addresses.removePrefix(";"),
+                    dnsServersStr,
                     logLevel,
                     software
                 )
@@ -1241,6 +1247,7 @@ class BaresipService: Service() {
                                 Handler(Looper.getMainLooper()).postDelayed({
                                     if (isServiceRunning && UserAgent.ofUap(uap) != null) {
                                         Log.d(TAG, "Retrying registration for $aor")
+                                        updateDnsServers()
                                         Api.ua_register(uap)
                                     }
                                 }, 1000)
@@ -3402,8 +3409,7 @@ class BaresipService: Service() {
         }
     }
 
-    private fun updateDnsServers(): Boolean {
-        if (!isServiceRunning || !dynDns) return false
+    private fun getDnsServers(): List<InetAddress> {
         val servers = mutableListOf<InetAddress>()
         // Use DNS servers first from active network (if available)
         val activeNetwork = cm.activeNetwork
@@ -3419,15 +3425,23 @@ class BaresipService: Service() {
                 for (server in linkProps.dnsServers)
                     if (!servers.contains(server)) servers.add(server)
         }
+        return servers
+    }
+
+    private fun updateDnsServers(): Boolean {
+        if (!isServiceRunning || !dynDns) return false
+        val servers = getDnsServers()
         // Update if change
         synchronized(dnsServers) {
             if (servers != dnsServers) {
                 if (isNativeReady) {
-                    if (Config.updateDnsServers(servers) != 0)
+                    if (Config.updateDnsServers(servers) != 0) {
                         Log.w(TAG, "Failed to update DNS servers '${servers}'")
+                        return false
+                    }
+                    dnsServers = servers
+                    return true
                 }
-                dnsServers = servers
-                return true
             }
         }
         return false
@@ -3803,6 +3817,7 @@ class BaresipService: Service() {
     private external fun baresipStart(
         path: String,
         addresses: String,
+        dnsServers: String,
         logLevel: Int,
         software: String
     )

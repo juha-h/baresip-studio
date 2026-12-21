@@ -596,9 +596,48 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
     return JNI_VERSION_1_6;
 }
 
+static int net_use_nameserver_str(const char *native_servers)
+{
+    char servers[256];
+    char *server;
+    struct sa nsv[NET_MAX_NS];
+    uint32_t count = 0;
+    char *comma;
+    int err;
+    LOGD("setting dns servers '%s'\n", native_servers);
+    if (str_len(native_servers) > 255) {
+        LOGW("net_use_nameserver: too long servers list (%s)\n", native_servers);
+        return 1;
+    }
+    str_ncpy(servers, native_servers, 256);
+    server = &(servers[0]);
+    while ((count < NET_MAX_NS) && ((comma = strchr(server, ',')) != NULL)) {
+        *comma = '\0';
+        err = sa_decode(&(nsv[count]), server, str_len(server));
+        if (err) {
+            LOGW("net_use_nameserver: could not decode '%s' (%u)\n", server, err);
+            return err;
+        }
+        server = ++comma;
+        count++;
+    }
+    if ((count < NET_MAX_NS) && (str_len(server) > 0)) {
+        err = sa_decode(&(nsv[count]), server, str_len(server));
+        if (err) {
+            LOGW("net_use_nameserver: could not decode `%s' (%u)\n", server, err);
+            return err;
+        }
+        count++;
+    }
+    if (!baresip_network())
+        return ENODEV;
+
+    return net_use_nameserver(baresip_network(), nsv, count);
+}
+
 JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_BaresipService_baresipStart(
-        JNIEnv *env, jobject instance, jstring jPath, jstring jAddrs, jint jLogLevel,
-        jstring jSoftware)
+        JNIEnv *env, jobject instance, jstring jPath, jstring jAddrs, jstring jDnsServers,
+        jint jLogLevel, jstring jSoftware)
 {
     LOGI("starting baresip\n");
 
@@ -619,6 +658,7 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_BaresipService_baresipStart(
     int err;
     const char *path = (*env)->GetStringUTFChars(env, jPath, 0);
     const char *addrs = (*env)->GetStringUTFChars(env, jAddrs, 0);
+    const char *dns_servers = (*env)->GetStringUTFChars(env, jDnsServers, 0);
     const char *software = (*env)->GetStringUTFChars(env, jSoftware, 0);
 
     runLoggingThread();
@@ -685,6 +725,10 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_BaresipService_baresipStart(
         free(addr_list);
     }
 
+    if (strlen(dns_servers) > 0) {
+        net_use_nameserver_str(dns_servers);
+    }
+
     // net_debug_log();
 
     err = ua_init(software, true, true, true);
@@ -738,12 +782,13 @@ JNIEXPORT void JNICALL Java_com_tutpro_baresip_plus_BaresipService_baresipStart(
         goto out;
     }
 
+    LOGI("running main loop ...\n");
+    set_engine_state(ENGINE_RUNNING);
+
     // no need to call re_leave/enter since main is not running yet
     jmethodID startedId = (*env)->GetMethodID(env, g_ctx.mainActivityClz, "started", "()V");
     (*env)->CallVoidMethod(env, g_ctx.mainActivityObj, startedId);
 
-    LOGI("running main loop ...\n");
-    set_engine_state(ENGINE_RUNNING);
     err = re_main(signal_handler);
 
 out:
@@ -788,6 +833,7 @@ out:
 
     (*env)->ReleaseStringUTFChars(env, jPath, path);
     (*env)->ReleaseStringUTFChars(env, jAddrs, addrs);
+    (*env)->ReleaseStringUTFChars(env, jDnsServers, dns_servers);
     (*env)->ReleaseStringUTFChars(env, jSoftware, software);
 
     if (g_ctx.mainActivityClz) {
@@ -2315,45 +2361,15 @@ JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_net_1use_1nameserver(
 {
     (void)obj;
     const char *native_servers = (*env)->GetStringUTFChars(env, javaServers, 0);
-    char servers[256];
-    char *server;
-    struct sa nsv[NET_MAX_NS];
-    uint32_t count = 0;
-    char *comma;
-    int err;
-    LOGD("setting dns servers '%s'\n", native_servers);
-    if (str_len(native_servers) > 255) {
-        LOGW("net_use_nameserver: too long servers list (%s)\n", native_servers);
-        return 1;
-    }
-    str_ncpy(servers, native_servers, 256);
-    (*env)->ReleaseStringUTFChars(env, javaServers, native_servers);
-    server = &(servers[0]);
-    while ((count < NET_MAX_NS) && ((comma = strchr(server, ',')) != NULL)) {
-        *comma = '\0';
-        err = sa_decode(&(nsv[count]), server, str_len(server));
-        if (err) {
-            LOGW("net_use_nameserver: could not decode '%s' (%u)\n", server, err);
-            return err;
-        }
-        server = ++comma;
-        count++;
-    }
-    if ((count < NET_MAX_NS) && (str_len(server) > 0)) {
-        err = sa_decode(&(nsv[count]), server, str_len(server));
-        if (err) {
-            LOGW("net_use_nameserver: could not decode `%s' (%u)\n", server, err);
-            return err;
-        }
-        count++;
-    }
     re_thread_enter();
-    if (!engine_is_running() || !baresip_network()) {
+    if (!engine_is_running()) {
         re_thread_leave();
+        (*env)->ReleaseStringUTFChars(env, javaServers, native_servers);
         return ENODEV;
     }
-    err = net_use_nameserver(baresip_network(), nsv, count);
+    int err = net_use_nameserver_str(native_servers);
     re_thread_leave();
+    (*env)->ReleaseStringUTFChars(env, javaServers, native_servers);
     return err;
 }
 
