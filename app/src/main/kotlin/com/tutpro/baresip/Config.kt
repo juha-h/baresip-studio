@@ -353,7 +353,7 @@ object Config {
         }
     }
 
-    fun updateDnsServers(dnsServers: List<InetAddress>): Int {
+    fun dnsServersString(dnsServers: List<InetAddress>): String {
         var servers = ""
         for (dnsServer in dnsServers) {
             val hostAddr = dnsServer.hostAddress ?: continue
@@ -367,6 +367,11 @@ object Config {
             else
                 "${servers},${address}"
         }
+        return servers
+    }
+
+    fun updateDnsServers(dnsServers: List<InetAddress>): Int {
+        val servers = dnsServersString(dnsServers)
         return Api.net_use_nameserver(servers)
     }
 
