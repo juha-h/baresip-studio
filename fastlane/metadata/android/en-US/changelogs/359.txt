@@ -1,0 +1,1 @@
+- Make sure that DNS servers are available before SIP user agents are created
