@@ -1767,6 +1767,27 @@ JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1hold(
     return err == 0;
 }
 
+JNIEXPORT jint JNICALL Java_com_tutpro_baresip_plus_Api_call_1modify(
+        JNIEnv *env, jobject obj, jlong call)
+{
+    (void)env;
+    (void)obj;
+    int err;
+    re_thread_enter();
+    struct call *c = (struct call *)call;
+    if (!call_is_active(c)) {
+        LOGW("call_modify: call %ld not found in active calls\n", (long)call);
+        re_thread_leave();
+        return EINVAL;
+    }
+    LOGD("modifying call %ld\n", (long)call);
+    err = call_modify(c);
+    re_thread_leave();
+    if (err)
+        LOGW("call_modify error: %d\n", err);
+    return err;
+}
+
 JNIEXPORT jboolean JNICALL Java_com_tutpro_baresip_plus_Api_call_1ismuted(
         JNIEnv *env, jobject obj, jlong call)
 {
