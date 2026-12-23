@@ -1208,8 +1208,8 @@ class BaresipService: Service() {
                         if (isMainVisible) registrationUpdate.postValue(System.currentTimeMillis())
                         if (pendingReinvite && Call.inCall()) {
                             pendingReinvite = false
+                            Log.d(TAG, "Forcing call_modify after successful REGISTER_OK")
                             for (call in Call.calls()) {
-                                Log.d(TAG, "Re-inviting call ${call.callp} after network change registration")
                                 Api.call_modify(call.callp)
                             }
                         }
@@ -3292,7 +3292,8 @@ class BaresipService: Service() {
             linkAddresses = addresses
             activeNetwork = active
             if (Call.inCall()) pendingReinvite = true
-            Api.uag_reset_transp(register = true, reinvite = false)
+            if (activeNetwork != null)
+                Api.uag_reset_transp(register = true, reinvite = false)
         }
 
         val hasWifi = allNetworks.any { network ->
