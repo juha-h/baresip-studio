@@ -158,6 +158,7 @@ class BaresipService: Service() {
     private var cleanupRunnable: Runnable? = null
     private var previousMobileServiceState = -1
     private val registrationRetries = mutableMapOf<Long, Int>()
+    private var pendingReinvite = false
 
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
@@ -1205,6 +1206,13 @@ class BaresipService: Service() {
                         )
                         updateStatusNotification()
                         if (isMainVisible) registrationUpdate.postValue(System.currentTimeMillis())
+                        if (pendingReinvite && Call.inCall()) {
+                            pendingReinvite = false
+                            for (call in Call.calls()) {
+                                Log.d(TAG, "Re-inviting call ${call.callp} after network change registration")
+                                Api.call_modify(call.callp)
+                            }
+                        }
                         return
                     }
 
@@ -1551,6 +1559,7 @@ class BaresipService: Service() {
                             stopRinging()
                             stopMediaPlayer()
                             if (noMoreCalls) {
+                                pendingReinvite = false
                                 proximitySensing(false)
                                 abandonAudioFocus(this)
                             }
@@ -3282,7 +3291,8 @@ class BaresipService: Service() {
             Api.net_debug()
             linkAddresses = addresses
             activeNetwork = active
-            Api.uag_reset_transp(register = true, reinvite = true)
+            if (Call.inCall()) pendingReinvite = true
+            Api.uag_reset_transp(register = true, reinvite = false)
         }
 
         val hasWifi = allNetworks.any { network ->
