@@ -2,13 +2,13 @@ package com.tutpro.baresip
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.*
+import java.io.File
 import android.util.Log
 
 @Serializable
 class Message(val aor: String, val peerUri: String, val message: String, val timeStamp: Long,
               var direction: Int, var responseCode: Int, var responseReason: String,
-              var new: Boolean, val images: List<String> = emptyList()): java.io.Serializable {
+              var new: Boolean, val images: List<String> = emptyList()) {
 
     fun add() {
         val updatedMessages = synchronized(BaresipService.messagesLock) {
@@ -55,9 +55,6 @@ class Message(val aor: String, val peerUri: String, val message: String, val tim
     }
 
     companion object {
-
-        @Suppress("unused")
-        const val serialVersionUID: Long = 434313168853691766L
 
         const val MESSAGE_HISTORY_SIZE = 256
 
@@ -183,16 +180,6 @@ class Message(val aor: String, val peerUri: String, val message: String, val tim
                 Log.d(TAG, "Saved ${messagesCopy.size} messages in JSON")
             } catch (e: Exception) {
                 Log.e(TAG, "Serialization exception: $e")
-                try {
-                    val fos = FileOutputStream(file)
-                    val oos = ObjectOutputStream(fos)
-                    oos.writeObject(messagesCopy)
-                    oos.close()
-                    fos.close()
-                    Log.d(TAG, "Saved ${messagesCopy.size} messages in Java")
-                } catch (e2: IOException) {
-                    Log.e(TAG, "OutputStream exception", e2)
-                }
             }
         }
 
@@ -200,38 +187,19 @@ class Message(val aor: String, val peerUri: String, val message: String, val tim
             val file = File(BaresipService.filesPath, "messages")
             if (file.exists()) {
                 val content = file.readText()
-                if (content.startsWith("["))
-                    try {
-                        val restoredMessages = Json.decodeFromString<List<Message>>(content).map {
-                            if (it.peerUri.endsWith("/"))
-                                Message(it.aor, it.peerUri.removeSuffix("/"), it.message, it.timeStamp, it.direction, it.responseCode, it.responseReason, it.new, it.images)
-                            else
-                                it
-                        }
-                        synchronized(BaresipService.messagesLock) {
-                            BaresipService.messages = restoredMessages
-                        }
-                        Log.d(TAG, "Restored ${BaresipService.messages.size} messages from JSON")
-                        return
-                    } catch (e: Exception) {
-                        Log.d(TAG, "JSON restore failed, trying Java serialization: $e")
-                    }
                 try {
-                    val fis = FileInputStream(file)
-                    val ois = ObjectInputStream(fis)
-                    @Suppress("UNCHECKED_CAST")
-                    val restoredMessages = ois.readObject() as? List<Message>
-                    if (restoredMessages != null) {
-                        synchronized(BaresipService.messagesLock) {
-                            BaresipService.messages = restoredMessages
-                        }
-                        Log.d(TAG, "Restored ${BaresipService.messages.size} messages from Java")
-                        save()
+                    val restoredMessages = Json.decodeFromString<List<Message>>(content).map {
+                        if (it.peerUri.endsWith("/"))
+                            Message(it.aor, it.peerUri.removeSuffix("/"), it.message, it.timeStamp, it.direction, it.responseCode, it.responseReason, it.new, it.images)
+                        else
+                            it
                     }
-                    ois.close()
-                    fis.close()
+                    synchronized(BaresipService.messagesLock) {
+                        BaresipService.messages = restoredMessages
+                    }
+                    Log.d(TAG, "Restored ${BaresipService.messages.size} messages from JSON")
                 } catch (e: Exception) {
-                    Log.e(TAG, "InputStream exception: - $e")
+                    Log.e(TAG, "JSON restore failed: $e")
                 }
             }
         }

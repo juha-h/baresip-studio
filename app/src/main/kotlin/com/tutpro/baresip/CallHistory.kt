@@ -6,17 +6,11 @@ import android.provider.CallLog
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
-import java.io.ObjectStreamClass
 import java.util.GregorianCalendar
 import java.util.concurrent.Executors
 
 @Serializable
-class CallHistory(val aor: String, val peerUri: String, val direction: String) : java.io.Serializable {
+class CallHistory(val aor: String, val peerUri: String, val direction: String) {
 
     // Set to time when call is established (if ever) or stopTime if call was completed elsewhere
     @Serializable(with = Utils.GregorianCalendarSerializer::class)
@@ -41,8 +35,6 @@ class CallHistory(val aor: String, val peerUri: String, val direction: String) :
 
     companion object {
 
-        @Suppress("unused")
-        const val serialVersionUID: Long = 3L
         private const val CALL_HISTORY_SIZE = 256
 
         fun aorLatestPeerUri(aor: String): String? {
@@ -92,15 +84,6 @@ class CallHistory(val aor: String, val peerUri: String, val direction: String) :
                 file.writeText(jsonString)
             } catch (e: Exception) {
                 Log.e(TAG, "Serialization exception: $e")
-                try {
-                    val fos = FileOutputStream(file)
-                    val oos = ObjectOutputStream(fos)
-                    oos.writeObject(historyCopy)
-                    oos.close()
-                    fos.close()
-                } catch (e2: IOException) {
-                    Log.e(TAG, "OutputStream exception: $e2")
-                }
             }
         }
 
@@ -108,43 +91,15 @@ class CallHistory(val aor: String, val peerUri: String, val direction: String) :
             val file = File(BaresipService.filesPath + "/call_history")
             if (file.exists()) {
                 val content = file.readText()
-                if (content.startsWith("[")) {
-                    try {
-                        val restoredHistory = Json.decodeFromString<List<CallHistory>>(content)
-                        synchronized(BaresipService.callHistory) {
-                            BaresipService.callHistory.clear()
-                            BaresipService.callHistory.addAll(restoredHistory)
-                        }
-                        Log.d(TAG, "Restored history of ${BaresipService.callHistory.size} calls from JSON")
-                        return
-                    } catch (e: Exception) {
-                        Log.d(TAG, "JSON restore failed, trying Java serialization: $e")
-                    }
-                }
                 try {
-                    val fis = FileInputStream(file)
-                    val ois = object : ObjectInputStream(fis) {
-                        override fun readClassDescriptor(): ObjectStreamClass {
-                            val desc = super.readClassDescriptor()
-                            if (desc.name == "com.tutpro.baresip.CallHistoryNew")
-                                return ObjectStreamClass.lookup(CallHistory::class.java)
-                            return desc
-                        }
+                    val restoredHistory = Json.decodeFromString<List<CallHistory>>(content)
+                    synchronized(BaresipService.callHistory) {
+                        BaresipService.callHistory.clear()
+                        BaresipService.callHistory.addAll(restoredHistory)
                     }
-                    @Suppress("UNCHECKED_CAST")
-                    val restoredHistory = ois.readObject() as? List<CallHistory>
-                    if (restoredHistory != null) {
-                        synchronized(BaresipService.callHistory) {
-                            BaresipService.callHistory.clear()
-                            BaresipService.callHistory.addAll(restoredHistory)
-                        }
-                        Log.d(TAG, "Restored history of ${BaresipService.callHistory.size} calls from Java")
-                        save()
-                    }
-                    ois.close()
-                    fis.close()
+                    Log.d(TAG, "Restored history of ${BaresipService.callHistory.size} calls from JSON")
                 } catch (e: Exception) {
-                    Log.e(TAG, "InputStream exception: - $e")
+                    Log.e(TAG, "JSON restore failed: $e")
                 }
             }
         }
