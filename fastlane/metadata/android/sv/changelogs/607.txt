@@ -1,0 +1,1 @@
+- Samtalsljudet fortsätter nu att fungera efter nätverksbyte
