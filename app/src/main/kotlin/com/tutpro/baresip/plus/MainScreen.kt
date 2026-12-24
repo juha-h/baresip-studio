@@ -3031,7 +3031,9 @@ private fun makeCall(ctx: Context, viewModel: ViewModel, uriText: String,
                     else
                         uri.toUri()
                     tm.placeCall(telecomUri, extras)
-                } catch (e: SecurityException) { error = "placeCall failed: ${e.message}" }
+                } catch (e: SecurityException) {
+                    error = "placeCall failed: ${e.message}"
+                }
             }
             else
                 error = "no phone account"
