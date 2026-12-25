@@ -1,0 +1,2 @@
+- Undvik krascher genom att inaktivera prediktiva animationer bakåt
+- Återställning av samtals och meddelandehistorik från objekt stöds inte längre
