@@ -1,0 +1,2 @@
+- Avoid crashes by disabling predictive back animations
+- Restoring call and message history from objects is no longer supported
