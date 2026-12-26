@@ -348,14 +348,14 @@ private fun SettingsContent(
             val isDropDownExpanded = remember { mutableStateOf(false) }
             val familyNames = listOf("--",  "IPv4", "IPv6")
             val familyValues = listOf("",  "ipv4", "ipv6")
-            val itemPosition = remember { mutableIntStateOf(familyValues.indexOf(addressFamily)) }
+            val itemPosition = familyValues.indexOf(addressFamily).let { if (it != -1) it else 0 }
             Box {
                 Row(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { isDropDownExpanded.value = true }
                 ) {
-                    Text(text = familyNames[itemPosition.intValue])
+                    Text(text = familyNames[itemPosition])
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = null,
@@ -374,7 +374,6 @@ private fun SettingsContent(
                             text = { Text(text = family) },
                             onClick = {
                                 isDropDownExpanded.value = false
-                                itemPosition.intValue = index
                                 viewModel.addressFamily.value = familyValues[index]
                             })
                         if (index < 2)
