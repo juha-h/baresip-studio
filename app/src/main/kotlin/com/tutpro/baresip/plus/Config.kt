@@ -264,18 +264,39 @@ object Config {
         else
             config = "${config}audio_delay ${BaresipService.audioDelay}\n"
 
-        val cameraManager: CameraManager = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val defaultSizes = arrayListOf("320x240", "640x480", "720x480", "720x720", "960x720", "1280x720",  "1920x1080")
-        for (id in cameraManager.cameraIdList) {
-            val cameraCharacteristics = cameraManager.getCameraCharacteristics(id)
-            if (cameraCharacteristics.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_FRONT)
-                continue
-            val streamConfigurationMap = cameraCharacteristics[CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP]
-                ?: continue
-            val sizes = streamConfigurationMap.getOutputSizes(ImageFormat.YUV_420_888)
-            for (size in sizes)
-                if (size.toString() in defaultSizes && size.toString() !in videoSizes)
-                    videoSizes.add(size.toString())
+        val defaultSizes = arrayListOf("320x240", "640x480", "720x480", "720x720", "960x720", "1280x720", "1920x1080")
+        try {
+            val cameraManager = ctx.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+            if (cameraManager != null) {
+                for (id in cameraManager.cameraIdList) {
+                    val cameraCharacteristics = cameraManager.getCameraCharacteristics(id)
+                    if (cameraCharacteristics.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_FRONT)
+                        continue
+                    val streamConfigurationMap = cameraCharacteristics[CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP]
+                        ?: continue
+                    val sizes = streamConfigurationMap.getOutputSizes(ImageFormat.YUV_420_888) ?: continue
+                    for (size in sizes)
+                        if (size.toString() in defaultSizes && size.toString() !in videoSizes)
+                            videoSizes.add(size.toString())
+                }
+                if (videoSizes.isEmpty()) {
+                    for (id in cameraManager.cameraIdList) {
+                        val cameraCharacteristics = cameraManager.getCameraCharacteristics(id)
+                        val streamConfigurationMap = cameraCharacteristics[CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP]
+                            ?: continue
+                        val sizes = streamConfigurationMap.getOutputSizes(ImageFormat.YUV_420_888) ?: continue
+                        for (size in sizes)
+                            if (size.toString() in defaultSizes && size.toString() !in videoSizes)
+                                videoSizes.add(size.toString())
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to query camera sizes: $e")
+        }
+
+        if (videoSizes.isEmpty()) {
+            videoSizes.addAll(defaultSizes)
         }
 
         val videoSize = previousVariable("video_size")

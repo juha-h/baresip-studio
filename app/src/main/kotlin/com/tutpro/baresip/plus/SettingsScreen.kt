@@ -56,7 +56,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -348,14 +347,14 @@ private fun SettingsContent(
             val isDropDownExpanded = remember { mutableStateOf(false) }
             val familyNames = listOf("--",  "IPv4", "IPv6")
             val familyValues = listOf("",  "ipv4", "ipv6")
-            val itemPosition = remember { mutableIntStateOf(familyValues.indexOf(addressFamily)) }
+            val itemPosition = familyValues.indexOf(addressFamily).let { if (it != -1) it else 0 }
             Box {
                 Row(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { isDropDownExpanded.value = true }
                 ) {
-                    Text(text = familyNames[itemPosition.intValue])
+                    Text(text = familyNames[itemPosition])
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = null,
@@ -374,7 +373,6 @@ private fun SettingsContent(
                             text = { Text(text = family) },
                             onClick = {
                                 isDropDownExpanded.value = false
-                                itemPosition.intValue = index
                                 viewModel.addressFamily.value = familyValues[index]
                             })
                         if (index < 2)
@@ -807,17 +805,17 @@ private fun SettingsContent(
                 mutableStateOf(false)
             }
             val videoSize by viewModel.videoSize.collectAsState()
-            val frameSizes = mutableListOf<String>()
-            frameSizes.addAll(Config.videoSizes)
-            val sizeCount = frameSizes.size
-            val itemPosition = remember { mutableIntStateOf(frameSizes.indexOf(videoSize)) }
+            val frameSizes = Config.videoSizes.ifEmpty {
+                listOf("320x240", "640x480", "720x480", "720x720", "960x720", "1280x720", "1920x1080")
+            }
+            val itemPosition = frameSizes.indexOf(videoSize).let { if (it != -1) it else 0 }
             Box {
                 Row(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { isDropDownExpanded.value = true }
                 ) {
-                    Text(text = frameSizes[itemPosition.intValue])
+                    Text(text = frameSizes[itemPosition])
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = null,
@@ -835,11 +833,10 @@ private fun SettingsContent(
                             text = { Text(text = size) },
                             onClick = {
                                 isDropDownExpanded.value = false
-                                itemPosition.intValue = index
                                 viewModel.videoSize.value = frameSizes[index]
                             }
                         )
-                        if (index < sizeCount - 1)
+                        if (index < frameSizes.size - 1)
                             HorizontalDivider(thickness = 1.dp)
                     }
                 }
@@ -1231,14 +1228,14 @@ private fun SettingsContent(
             val isDropDownExpanded = remember { mutableStateOf(false) }
             val sizeNames = listOf("300 KB", "600 KB", "900 KB")
             val sizeValues = listOf("300", "600", "900")
-            val itemPosition = remember { mutableIntStateOf(sizeValues.indexOf(maxMmsImagesSize).coerceAtLeast(1)) }
+            val itemPosition = sizeValues.indexOf(maxMmsImagesSize).let { if (it != -1) it else 1 }
             Box {
                 Row(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { isDropDownExpanded.value = true }
                 ) {
-                    Text(text = sizeNames[itemPosition.intValue])
+                    Text(text = sizeNames[itemPosition])
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = null,
@@ -1256,7 +1253,6 @@ private fun SettingsContent(
                             text = { Text(text = sizeName) },
                             onClick = {
                                 isDropDownExpanded.value = false
-                                itemPosition.intValue = index
                                 val sizeVal = sizeValues[index]
                                 viewModel.maxMmsImagesSize.value = sizeVal
                                 BaresipService.maxMmsImagesSize = sizeVal.toInt() * 1024
@@ -1518,10 +1514,11 @@ private fun checkOnClick(ctx: Context, viewModel: SettingsViewModel): Boolean {
     }
 
     val videoSize = viewModel.videoSize.value.trim()
-    if (videoSize != Config.variable("video_size")) {
+    if (videoSize.isNotEmpty() && videoSize != Config.variable("video_size") && "x" in videoSize) {
         Config.replaceVariable("video_size", videoSize)
-        Api.config_video_frame_size_set(videoSize.substringBefore("x").toInt(),
-            videoSize.substringAfter("x").toInt())
+        val width = videoSize.substringBefore("x").toIntOrNull() ?: 640
+        val height = videoSize.substringAfter("x").toIntOrNull() ?: 480
+        Api.config_video_frame_size_set(width, height)
         viewModel.save = true
     }
 
