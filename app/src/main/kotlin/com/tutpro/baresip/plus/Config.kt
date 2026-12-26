@@ -295,9 +295,7 @@ object Config {
             Log.w(TAG, "Failed to query camera sizes: $e")
         }
 
-        if (videoSizes.isEmpty()) {
-            videoSizes.addAll(defaultSizes)
-        }
+        if (videoSizes.isEmpty()) videoSizes.addAll(defaultSizes)
 
         val videoSize = previousVariable("video_size")
         BaresipService.videoSize = if (videoSize !in videoSizes) {
