@@ -56,7 +56,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1141,14 +1140,14 @@ private fun SettingsContent(
             val isDropDownExpanded = remember { mutableStateOf(false) }
             val sizeNames = listOf("300 KB", "600 KB", "900 KB")
             val sizeValues = listOf("300", "600", "900")
-            val itemPosition = remember { mutableIntStateOf(sizeValues.indexOf(maxMmsImagesSize).coerceAtLeast(1)) }
+            val itemPosition = sizeValues.indexOf(maxMmsImagesSize).let { if (it != -1) it else 1 }
             Box {
                 Row(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { isDropDownExpanded.value = true }
                 ) {
-                    Text(text = sizeNames[itemPosition.intValue])
+                    Text(text = sizeNames[itemPosition])
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = null,
@@ -1166,7 +1165,6 @@ private fun SettingsContent(
                             text = { Text(text = sizeName) },
                             onClick = {
                                 isDropDownExpanded.value = false
-                                itemPosition.intValue = index
                                 val sizeVal = sizeValues[index]
                                 viewModel.maxMmsImagesSize.value = sizeVal
                                 BaresipService.maxMmsImagesSize = sizeVal.toInt() * 1024
