@@ -745,10 +745,13 @@ out:
     LOGD("closing re thread\n");
     re_thread_async_close();
 
+    // LOGD("check for open timers\n");
+    // tmr_debug();
+
     LOGD("closing libre\n");
     libre_close();
 
-    // tmr_debug();
+    // LOGD("check for memory leaks\n");
     // mem_debug();
 
     LOGD("sending stopped event");
