@@ -5,3 +5,5 @@ Vid VoIP-samtal kan ljudet kodas med AMR-, Codec2-, G.729-, G.722-, G.722.1-, iL
 Baresip-appen kan installeras på Android-enheter med Android 9 eller senare men ljudbuggar i Android-versioner före 11 kan orsaka krascher. Mobilsamtal och meddelanden kräver Android 10 eller senare. Om du behöver videosamtal kan du i stället installera systerappen baresip+.
 
 Källkoden finns på <a href="https://github.com/juha-h/baresip-studio">GitHub</a>, där du även kan rapportera problem.
+
+Skapare: Juha Heinanen jh@tutpro.com (e-post och Paypal)
