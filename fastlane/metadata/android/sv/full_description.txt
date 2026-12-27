@@ -6,4 +6,4 @@ Baresip-appen kan installeras på Android-enheter med Android 9 eller senare men
 
 Källkoden finns på <a href="https://github.com/juha-h/baresip-studio">GitHub</a>, där du även kan rapportera problem.
 
-Skapare: Juha Heinanen jh@tutpro.com (e-post och Paypal)
+Utvecklare: Juha Heinanen jh@tutpro.com (e-post och Paypal)
