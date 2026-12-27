@@ -22,6 +22,6 @@ Ready to be installed baresip app is available from <a href="https://f-droid.org
 
 Language translations are managed via baresip <a href="https://hosted.weblate.org/projects/baresip/">Weblate</a> project.
 
-Author: Juha Heinanen jh@tutpro.com (Email and Paypal)
+Developer: Juha Heinanen jh@tutpro.com (Email and Paypal)
 
 Copyright (c) 2018 TutPro Inc. Distributed under BSD-3-Clause license.
