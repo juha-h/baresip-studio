@@ -297,6 +297,20 @@ class Account(val accp: Long, virtualAor: String? = null) {
             // Log.d(TAG, "Saved accounts '${accounts}' to '${BaresipService.filesPath}/accounts'")
         }
 
+        fun deleteMobileAccountFile() {
+            val file = File(BaresipService.filesPath + "/accounts")
+            if (file.exists())
+                try {
+                    val lines = file.readLines().filterNot {
+                        it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                    }
+                    val content = if (lines.isNotEmpty()) lines.joinToString("\n") + "\n" else ""
+                    Utils.putFileContents(file.absolutePath, content.toByteArray(Charsets.UTF_8))
+                } catch (e: Exception) {
+                    Log.e("Account", "Failed to delete mobile account from file: $e")
+                }
+        }
+
         fun ofAor(aor: String): Account? {
             for (ua in BaresipService.uas.value)
                 if (ua.account.aor == aor) return ua.account
