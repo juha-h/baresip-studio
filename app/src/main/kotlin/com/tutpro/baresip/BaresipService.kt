@@ -1046,48 +1046,25 @@ class BaresipService: Service() {
 
             if (Utils.uriMatch(ua.account.aor, "sip:mobile@pstn")) ua.account.isMobile = true
 
-            var removeMobile = false
             if (ua.account.isMobile) {
                 if (VERSION.SDK_INT < 29) {
                     Log.d(TAG, "Removing Mobile account on API < 29")
-                    removeMobile = true
+                    Api.ua_destroy(uap)
+                    ua.remove()
+                    return
                 }
-                else {
-                    val roleManager = getSystemService(ROLE_SERVICE) as RoleManager
-                    val hasDialerRole = roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
-                    val hasSmsRole = roleManager.isRoleHeld(RoleManager.ROLE_SMS)
-                    if (isSimAbsent() ||
-                            SubscriptionManager.getDefaultVoiceSubscriptionId() ==
-                                SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
-                            (!hasDialerRole && !hasSmsRole)) {
-                        Log.d(TAG, "Removing Mobile account (SIM absent, invalid subscription ID, " +
-                                "or both default roles disabled)")
-                        removeMobile = true
-                    }
+                val roleManager = getSystemService(ROLE_SERVICE) as RoleManager
+                val hasDialerRole = roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
+                val hasSmsRole = roleManager.isRoleHeld(RoleManager.ROLE_SMS)
+                val voiceSubId = SubscriptionManager.getDefaultVoiceSubscriptionId()
+                if (isSimAbsent() ||
+                        voiceSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
+                        (!hasDialerRole && !hasSmsRole)) {
+                    Log.d(TAG, "Hiding Mobile account (SIM absent or default roles disabled)")
+                    Api.ua_destroy(uap)
+                    ua.remove()
+                    return
                 }
-            }
-
-            if (removeMobile) {
-                CallHistory.clear(ua.account.aor)
-                Message.clearMessagesOfAor(ua.account.aor)
-                Blocked.clear(ua.account.aor)
-                BlockRule.clear(ua.account.aor)
-                Api.ua_destroy(uap)
-                ua.remove()
-                Account.saveAccounts()
-                return
-            }
-
-            ua.status = if (ua.account.isMobile) {
-                val isAirplaneModeOn = Utils.isAirplaneModeOn(this)
-                if (VERSION.SDK_INT >= 29) {
-                    if (isAirplaneModeOn)
-                        R.drawable.circle_white
-                    else
-                        circleRed.getValue(colorblind)
-                }
-                else
-                    R.drawable.circle_white
             }
             else if (ua.account.regint == 0)
                 R.drawable.circle_white
@@ -2632,19 +2609,17 @@ class BaresipService: Service() {
                 it.account.isMobile || Utils.uriMatch(it.account.aor, "sip:mobile@pstn")
             }
 
-            if (isSimAbsent() || voiceSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
-                    (!hasDialerRole && !hasSmsRole)) {
+            val isSimReady = !isSimAbsent() && voiceSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
+            val hasRole = hasDialerRole || hasSmsRole
+
+            if (!isSimReady || !hasRole) {
                 if (existingMobileUa != null) {
-                    Log.d(TAG, "Removing existing Mobile account (SIM absent, invalid subscription ID, " +
-                            "or both default roles disabled)")
-                    CallHistory.clear(existingMobileUa.account.aor)
-                    Message.clearMessagesOfAor(existingMobileUa.account.aor)
-                    Blocked.clear(existingMobileUa.account.aor)
-                    BlockRule.clear(existingMobileUa.account.aor)
+                    Log.d(TAG, "Hiding Mobile account (SIM absent/not ready or default roles disabled)")
                     if (existingMobileUa.uap != 0L) Api.ua_destroy(existingMobileUa.uap)
                     existingMobileUa.remove()
-                    if (isNativeReady) Account.saveAccounts()
                     updateStatusNotification()
+                    if (isMainVisible)
+                        registrationUpdate.postValue(System.currentTimeMillis())
                 }
                 return
             }
@@ -2670,6 +2645,33 @@ class BaresipService: Service() {
                 if (hasDialerRole)
                     CallHistory.copyFromSystemCallLog(this, mobileAor)
                 return
+            }
+
+            val accountsFile = File("$filesPath/accounts")
+            var savedMobileLine: String? = null
+            if (accountsFile.exists())
+                try {
+                    savedMobileLine = accountsFile.readLines().firstOrNull {
+                        it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to read accounts file: $e")
+                }
+
+            if (savedMobileLine != null) {
+                Log.d(TAG, "Restoring Mobile account from saved config: $savedMobileLine")
+                val uap = Api.ua_alloc(savedMobileLine)
+                if (uap != 0L) {
+                    val mobileUa = UserAgent(uap)
+                    mobileUa.account.isMobile = true
+                    mobileUa.status = status
+                    mobileUa.add()
+                    registerTelephony()
+                    updateStatusNotification()
+                    if (hasDialerRole)
+                        CallHistory.copyFromSystemCallLog(this, mobileAor)
+                    return
+                }
             }
 
             Log.d(TAG, "Injecting new virtual Mobile account: $mobileAor")

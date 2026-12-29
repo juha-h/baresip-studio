@@ -2,6 +2,7 @@ package com.tutpro.baresip
 
 import android.content.Context
 import android.util.Log
+import java.io.File
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -276,6 +277,19 @@ class Account(val accp: Long, virtualAor: String? = null) {
             }
             var accounts = ""
             for (a in accounts()) accounts = accounts + a.print() + "\n"
+            if (accounts().none { it.isMobile }) {
+                val file = File(BaresipService.filesPath + "/accounts")
+                if (file.exists())
+                    try {
+                        val savedMobileLine = file.readLines().firstOrNull {
+                            it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                        }
+                        if (savedMobileLine != null)
+                            accounts += savedMobileLine + "\n"
+                    } catch (e: Exception) {
+                        Log.e("Account", "Failed to read accounts file: $e")
+                    }
+            }
             Utils.putFileContents(
                 BaresipService.filesPath + "/accounts",
                 accounts.toByteArray(Charsets.UTF_8)
