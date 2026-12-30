@@ -17,8 +17,8 @@ configure<ApplicationExtension> {
         applicationId = "com.tutpro.baresip"
         minSdk = 28
         targetSdk = 37
-        versionCode = 609
-        versionName = "96.1.7"
+        versionCode = 610
+        versionName = "96.2.0"
         @Suppress("UnstableApiUsage")
         externalNativeBuild {
             cmake {
