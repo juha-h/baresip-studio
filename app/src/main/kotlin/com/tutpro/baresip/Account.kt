@@ -275,21 +275,25 @@ class Account(val accp: Long, virtualAor: String? = null) {
                 Log.w("Account", "Skipping saveAccounts while service is not running with empty accounts.")
                 return
             }
-            var accounts = ""
-            for (a in accounts()) accounts = accounts + a.print() + "\n"
+            val accountLines = accounts().map { it.print() }.toMutableList()
             if (accounts().none { it.isMobile }) {
                 val file = File(BaresipService.filesPath + "/accounts")
                 if (file.exists())
                     try {
-                        val savedMobileLine = file.readLines().firstOrNull {
+                        val savedLines = file.readLines().filter { it.isNotBlank() }
+                        val savedMobileIndex = savedLines.indexOfFirst {
                             it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
                         }
-                        if (savedMobileLine != null)
-                            accounts += savedMobileLine + "\n"
+                        if (savedMobileIndex != -1)
+                            accountLines.add(
+                                savedMobileIndex.coerceAtMost(accountLines.size),
+                                savedLines[savedMobileIndex]
+                            )
                     } catch (e: Exception) {
                         Log.e("Account", "Failed to read accounts file: $e")
                     }
             }
+            val accounts = if (accountLines.isNotEmpty()) accountLines.joinToString("\n") + "\n" else ""
             Utils.putFileContents(
                 BaresipService.filesPath + "/accounts",
                 accounts.toByteArray(Charsets.UTF_8)

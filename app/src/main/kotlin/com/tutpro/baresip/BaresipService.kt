@@ -1073,6 +1073,13 @@ class BaresipService: Service() {
                     return
                 }
             }
+
+            ua.status = if (ua.account.isMobile) {
+                if (Utils.isAirplaneModeOn(this))
+                    R.drawable.circle_white
+                else
+                    circleRed.getValue(colorblind)
+            }
             else if (ua.account.regint == 0)
                 R.drawable.circle_white
             else
@@ -2657,11 +2664,15 @@ class BaresipService: Service() {
 
             val accountsFile = File("$filesPath/accounts")
             var savedMobileLine: String? = null
+            var savedMobileIndex = -1
             if (accountsFile.exists())
                 try {
-                    savedMobileLine = accountsFile.readLines().firstOrNull {
+                    val savedLines = accountsFile.readLines().filter { it.isNotBlank() }
+                    savedMobileIndex = savedLines.indexOfFirst {
                         it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
                     }
+                    if (savedMobileIndex != -1)
+                        savedMobileLine = savedLines[savedMobileIndex]
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to read accounts file: $e")
                 }
@@ -2674,6 +2685,7 @@ class BaresipService: Service() {
                     mobileUa.account.isMobile = true
                     mobileUa.status = status
                     mobileUa.add()
+                    UserAgent.ofUap(uap)?.moveTo(savedMobileIndex)
                     registerTelephony()
                     updateStatusNotification()
                     if (hasDialerRole)

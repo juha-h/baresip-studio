@@ -85,6 +85,20 @@ class UserAgent(val uap: Long, virtualAccount: Account? = null) {
         }
     }
 
+    fun moveTo(targetIndex: Int) {
+        synchronized(uas) {
+            val index = uas.value.indexOf(this)
+            if (index == -1) return
+            val updatedUas = uas.value.toMutableList()
+            val newIndex = targetIndex.coerceIn(0, updatedUas.lastIndex)
+            if (index == newIndex) return
+            updatedUas.removeAt(index)
+            updatedUas.add(newIndex, this)
+            uas.value = updatedUas.toList()
+            uasStatus.value = statusMap()
+        }
+    }
+
     companion object {
 
         fun ofAor(aor: String): UserAgent? {
