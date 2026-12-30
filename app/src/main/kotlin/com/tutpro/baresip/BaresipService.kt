@@ -142,7 +142,7 @@ class BaresipService: Service() {
     private var origVolume = mutableMapOf<Int, Int>()
     private var linkAddresses = mutableMapOf<String, String>()
     private var activeNetwork: Network? = null
-    private var allNetworks = mutableSetOf<Network>()
+    private val allNetworks = mutableSetOf<Network>()
     private var lastLinkProperties = mutableMapOf<Network, LinkProperties>()
     private var hotSpotIsEnabled = false
     private var hotSpotAddresses = mapOf<String, String>()
@@ -222,6 +222,7 @@ class BaresipService: Service() {
                 super.onLost(network)
                 Log.d(TAG, "Network $network is lost")
                 synchronized(allNetworks) { if (network in allNetworks) allNetworks.remove(network) }
+                synchronized(lastLinkProperties) { lastLinkProperties.remove(network) }
                 if (isServiceRunning) updateNetwork()
             }
 
@@ -234,8 +235,11 @@ class BaresipService: Service() {
 
             override fun onLinkPropertiesChanged(network: Network, props: LinkProperties) {
                 super.onLinkPropertiesChanged(network, props)
-                if (Utils.linkPropertiesEqual(props, lastLinkProperties[network])) return
-                lastLinkProperties[network] = props
+                val sameProps = synchronized(lastLinkProperties) {
+                    Utils.linkPropertiesEqual(props, lastLinkProperties[network])
+                }
+                if (sameProps) return
+                synchronized(lastLinkProperties) { lastLinkProperties[network] = props }
                 Log.d(TAG, "Network $network link properties changed: $props")
                 synchronized(allNetworks) { if (network !in allNetworks) allNetworks.add(network) }
                 if (isServiceRunning) updateNetwork()
@@ -903,7 +907,10 @@ class BaresipService: Service() {
 
             if (VERSION.SDK_INT < 31)
                 @Suppress("DEPRECATION")
-                allNetworks = cm.allNetworks.toMutableSet()
+                synchronized(allNetworks) {
+                    allNetworks.clear()
+                    allNetworks.addAll(cm.allNetworks)
+                }
 
             updateDnsServers()
             updatePartialWakeLock()
@@ -3298,9 +3305,11 @@ class BaresipService: Service() {
                 Api.uag_reset_transp(register = true, reinvite = false)
         }
 
-        val hasWifi = allNetworks.any { network ->
-            val caps = cm.getNetworkCapabilities(network)
-            caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        val hasWifi = synchronized(allNetworks) {
+            allNetworks.any { network ->
+                val caps = cm.getNetworkCapabilities(network)
+                caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            }
         }
 
         if (hasWifi) {
@@ -3355,12 +3364,14 @@ class BaresipService: Service() {
             if (linkProps != null) servers.addAll(linkProps.dnsServers)
         }
         // Then add DNS servers from the other networks
-        for (n in allNetworks) {
-            if (n == cm.activeNetwork) continue
-            val linkProps = cm.getLinkProperties(n)
-            if (linkProps != null)
-                for (server in linkProps.dnsServers)
-                    if (!servers.contains(server)) servers.add(server)
+        synchronized(allNetworks) {
+            for (n in allNetworks) {
+                if (n == cm.activeNetwork) continue
+                val linkProps = cm.getLinkProperties(n)
+                if (linkProps != null)
+                    for (server in linkProps.dnsServers)
+                        if (!servers.contains(server)) servers.add(server)
+            }
         }
         return servers
     }
