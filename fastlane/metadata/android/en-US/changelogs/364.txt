@@ -1,0 +1,3 @@
+- Hide (not delete) Mobile account if baresip+'s default phone and messaging app roles are disabled, if SIM is removed, or if subscription ID is invalid
+- Restore hidden Mobile account settings, call logs, and messages when Mobile account becomes available again
+- Show max 5 account status notification dots
