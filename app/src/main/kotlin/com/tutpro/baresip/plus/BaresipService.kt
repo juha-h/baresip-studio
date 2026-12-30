@@ -146,7 +146,7 @@ class BaresipService: Service() {
     private var origVolume = mutableMapOf<Int, Int>()
     private var linkAddresses = mutableMapOf<String, String>()
     private var activeNetwork: Network? = null
-    private var allNetworks = mutableSetOf<Network>()
+    private val allNetworks = mutableSetOf<Network>()
     private var lastLinkProperties = mutableMapOf<Network, LinkProperties>()
     private var hotSpotIsEnabled = false
     private var hotSpotAddresses = mapOf<String, String>()
@@ -229,6 +229,7 @@ class BaresipService: Service() {
                 super.onLost(network)
                 Log.d(TAG, "Network $network is lost")
                 synchronized(allNetworks) { if (network in allNetworks) allNetworks.remove(network) }
+                synchronized(lastLinkProperties) { lastLinkProperties.remove(network) }
                 if (isServiceRunning) updateNetwork()
             }
 
@@ -241,8 +242,11 @@ class BaresipService: Service() {
 
             override fun onLinkPropertiesChanged(network: Network, props: LinkProperties) {
                 super.onLinkPropertiesChanged(network, props)
-                if (Utils.linkPropertiesEqual(props, lastLinkProperties[network])) return
-                lastLinkProperties[network] = props
+                val sameProps = synchronized(lastLinkProperties) {
+                    Utils.linkPropertiesEqual(props, lastLinkProperties[network])
+                }
+                if (sameProps) return
+                synchronized(lastLinkProperties) { lastLinkProperties[network] = props }
                 Log.d(TAG, "Network $network link properties changed: $props")
                 synchronized(allNetworks) { if (network !in allNetworks) allNetworks.add(network) }
                 if (isServiceRunning) updateNetwork()
@@ -908,7 +912,10 @@ class BaresipService: Service() {
 
             if (VERSION.SDK_INT < 31)
                 @Suppress("DEPRECATION")
-                allNetworks = cm.allNetworks.toMutableSet()
+                synchronized(allNetworks) {
+                    allNetworks.clear()
+                    allNetworks.addAll(cm.allNetworks)
+                }
 
             updateDnsServers()
             updatePartialWakeLock()
@@ -1053,48 +1060,32 @@ class BaresipService: Service() {
 
             if (Utils.uriMatch(ua.account.aor, "sip:mobile@pstn")) ua.account.isMobile = true
 
-            var removeMobile = false
             if (ua.account.isMobile) {
                 if (VERSION.SDK_INT < 29) {
                     Log.d(TAG, "Removing Mobile account on API < 29")
-                    removeMobile = true
+                    Api.ua_destroy(uap)
+                    ua.remove()
+                    return
                 }
-                else {
-                    val roleManager = getSystemService(ROLE_SERVICE) as RoleManager
-                    val hasDialerRole = roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
-                    val hasSmsRole = roleManager.isRoleHeld(RoleManager.ROLE_SMS)
-                    if (isSimAbsent() ||
-                            SubscriptionManager.getDefaultVoiceSubscriptionId() ==
-                                SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
-                            (!hasDialerRole && !hasSmsRole)) {
-                        Log.d(TAG, "Removing Mobile account (SIM absent, invalid subscription ID, " +
-                                "or both default roles disabled)")
-                        removeMobile = true
-                    }
+                val roleManager = getSystemService(ROLE_SERVICE) as RoleManager
+                val hasDialerRole = roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
+                val hasSmsRole = roleManager.isRoleHeld(RoleManager.ROLE_SMS)
+                val voiceSubId = SubscriptionManager.getDefaultVoiceSubscriptionId()
+                if (isSimAbsent() ||
+                        voiceSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
+                        (!hasDialerRole && !hasSmsRole)) {
+                    Log.d(TAG, "Hiding Mobile account (SIM absent or default roles disabled)")
+                    Api.ua_destroy(uap)
+                    ua.remove()
+                    return
                 }
-            }
-
-            if (removeMobile) {
-                CallHistory.clear(ua.account.aor)
-                Message.clearMessagesOfAor(ua.account.aor)
-                Blocked.clear(ua.account.aor)
-                BlockRule.clear(ua.account.aor)
-                Api.ua_destroy(uap)
-                ua.remove()
-                Account.saveAccounts()
-                return
             }
 
             ua.status = if (ua.account.isMobile) {
-                val isAirplaneModeOn = Utils.isAirplaneModeOn(this)
-                if (VERSION.SDK_INT >= 29) {
-                    if (isAirplaneModeOn)
-                        R.drawable.circle_white
-                    else
-                        circleRed.getValue(colorblind)
-                }
-                else
+                if (Utils.isAirplaneModeOn(this))
                     R.drawable.circle_white
+                else
+                    circleRed.getValue(colorblind)
             }
             else if (ua.account.regint == 0)
                 R.drawable.circle_white
@@ -2287,12 +2278,13 @@ class BaresipService: Service() {
     private fun createStatusNotificationLayout(): RemoteViews {
         val notificationLayout = RemoteViews(packageName, R.layout.status_notification)
         val currentUas = uas.value
-        for (i in 0..3) {
+        for (i in 0..4) {
             val resId = when (i) {
                 0 -> R.id.status0
                 1 -> R.id.status1
                 2 -> R.id.status2
-                else -> R.id.status3
+                3 -> R.id.status3
+                else -> R.id.status4
             }
             if (i < currentUas.size) {
                 val icon = if (currentUas[i].status != 0) currentUas[i].status else R.drawable.circle_white
@@ -2304,7 +2296,7 @@ class BaresipService: Service() {
                 notificationLayout.setViewVisibility(resId, View.INVISIBLE)
             }
         }
-        if (currentUas.size > 4)
+        if (currentUas.size > 5)
             notificationLayout.setViewVisibility(R.id.etc, View.VISIBLE)
         else
             notificationLayout.setViewVisibility(R.id.etc, View.INVISIBLE)
@@ -2708,19 +2700,17 @@ class BaresipService: Service() {
                 it.account.isMobile || Utils.uriMatch(it.account.aor, "sip:mobile@pstn")
             }
 
-            if (isSimAbsent() || voiceSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID ||
-                    (!hasDialerRole && !hasSmsRole)) {
+            val isSimReady = !isSimAbsent() && voiceSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
+            val hasRole = hasDialerRole || hasSmsRole
+
+            if (!isSimReady || !hasRole) {
                 if (existingMobileUa != null) {
-                    Log.d(TAG, "Removing existing Mobile account (SIM absent, invalid subscription ID, " +
-                            "or both default roles disabled)")
-                    CallHistory.clear(existingMobileUa.account.aor)
-                    Message.clearMessagesOfAor(existingMobileUa.account.aor)
-                    Blocked.clear(existingMobileUa.account.aor)
-                    BlockRule.clear(existingMobileUa.account.aor)
+                    Log.d(TAG, "Hiding Mobile account (SIM absent/not ready or default roles disabled)")
                     if (existingMobileUa.uap != 0L) Api.ua_destroy(existingMobileUa.uap)
                     existingMobileUa.remove()
-                    if (isNativeReady) Account.saveAccounts()
                     updateStatusNotification()
+                    if (isMainVisible)
+                        registrationUpdate.postValue(System.currentTimeMillis())
                 }
                 return
             }
@@ -2746,6 +2736,38 @@ class BaresipService: Service() {
                 if (hasDialerRole)
                     CallHistory.copyFromSystemCallLog(this, mobileAor)
                 return
+            }
+
+            val accountsFile = File("$filesPath/accounts")
+            var savedMobileLine: String? = null
+            var savedMobileIndex = -1
+            if (accountsFile.exists())
+                try {
+                    val savedLines = accountsFile.readLines().filter { it.isNotBlank() }
+                    savedMobileIndex = savedLines.indexOfFirst {
+                        it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                    }
+                    if (savedMobileIndex != -1)
+                        savedMobileLine = savedLines[savedMobileIndex]
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to read accounts file: $e")
+                }
+
+            if (savedMobileLine != null) {
+                Log.d(TAG, "Restoring Mobile account from saved config: $savedMobileLine")
+                val uap = Api.ua_alloc(savedMobileLine)
+                if (uap != 0L) {
+                    val mobileUa = UserAgent(uap)
+                    mobileUa.account.isMobile = true
+                    mobileUa.status = status
+                    mobileUa.add()
+                    UserAgent.ofUap(uap)?.moveTo(savedMobileIndex)
+                    registerTelephony()
+                    updateStatusNotification()
+                    if (hasDialerRole)
+                        CallHistory.copyFromSystemCallLog(this, mobileAor)
+                    return
+                }
             }
 
             Log.d(TAG, "Injecting new virtual Mobile account: $mobileAor")
@@ -3372,9 +3394,11 @@ class BaresipService: Service() {
                 Api.uag_reset_transp(register = true, reinvite = false)
         }
 
-        val hasWifi = allNetworks.any { network ->
-            val caps = cm.getNetworkCapabilities(network)
-            caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        val hasWifi = synchronized(allNetworks) {
+            allNetworks.any { network ->
+                val caps = cm.getNetworkCapabilities(network)
+                caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            }
         }
 
         if (hasWifi) {
@@ -3429,12 +3453,14 @@ class BaresipService: Service() {
             if (linkProps != null) servers.addAll(linkProps.dnsServers)
         }
         // Then add DNS servers from the other networks
-        for (n in allNetworks) {
-            if (n == cm.activeNetwork) continue
-            val linkProps = cm.getLinkProperties(n)
-            if (linkProps != null)
-                for (server in linkProps.dnsServers)
-                    if (!servers.contains(server)) servers.add(server)
+        synchronized(allNetworks) {
+            for (n in allNetworks) {
+                if (n == cm.activeNetwork) continue
+                val linkProps = cm.getLinkProperties(n)
+                if (linkProps != null)
+                    for (server in linkProps.dnsServers)
+                        if (!servers.contains(server)) servers.add(server)
+            }
         }
         return servers
     }

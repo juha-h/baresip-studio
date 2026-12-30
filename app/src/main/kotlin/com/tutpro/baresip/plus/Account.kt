@@ -2,6 +2,7 @@ package com.tutpro.baresip.plus
 
 import android.content.Context
 import android.util.Log
+import java.io.File
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -299,13 +300,44 @@ class Account(val accp: Long, virtualAor: String? = null) {
                 Log.w("Account", "Skipping saveAccounts while service is not running with empty accounts.")
                 return
             }
-            var accounts = ""
-            for (a in accounts()) accounts = accounts + a.print() + "\n"
+            val accountLines = accounts().map { it.print() }.toMutableList()
+            if (accounts().none { it.isMobile }) {
+                val file = File(BaresipService.filesPath + "/accounts")
+                if (file.exists())
+                    try {
+                        val savedLines = file.readLines().filter { it.isNotBlank() }
+                        val savedMobileIndex = savedLines.indexOfFirst {
+                            it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                        }
+                        if (savedMobileIndex != -1)
+                            accountLines.add(
+                                savedMobileIndex.coerceAtMost(accountLines.size),
+                                savedLines[savedMobileIndex]
+                            )
+                    } catch (e: Exception) {
+                        Log.e("Account", "Failed to read accounts file: $e")
+                    }
+            }
+            val accounts = if (accountLines.isNotEmpty()) accountLines.joinToString("\n") + "\n" else ""
             Utils.putFileContents(
                 BaresipService.filesPath + "/accounts",
                 accounts.toByteArray(Charsets.UTF_8)
             )
             // Log.d(TAG, "Saved accounts '${accounts}' to '${BaresipService.filesPath}/accounts'")
+        }
+
+        fun deleteMobileAccountFile() {
+            val file = File(BaresipService.filesPath + "/accounts")
+            if (file.exists())
+                try {
+                    val lines = file.readLines().filterNot {
+                        it.contains("sip:mobile@pstn") || it.contains("is_mobile=yes")
+                    }
+                    val content = if (lines.isNotEmpty()) lines.joinToString("\n") + "\n" else ""
+                    Utils.putFileContents(file.absolutePath, content.toByteArray(Charsets.UTF_8))
+                } catch (e: Exception) {
+                    Log.e("Account", "Failed to delete mobile account from file: $e")
+                }
         }
 
         fun ofAor(aor: String): Account? {
