@@ -1,0 +1,2 @@
+- Dölj (inte radera) mobilkonto om baresips standardroller för telefon och meddelandeapp är inaktiverade, om SIM-kortet är borttaget eller om prenumerations-ID är ogiltigt.
+- Återställ dolda inställningar för mobilkontot, samt samtalsloggar och meddelanden, när mobilkontot blir tillgängligt igen
