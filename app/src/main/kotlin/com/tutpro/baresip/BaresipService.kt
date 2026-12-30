@@ -2196,12 +2196,13 @@ class BaresipService: Service() {
     private fun createStatusNotificationLayout(): RemoteViews {
         val notificationLayout = RemoteViews(packageName, R.layout.status_notification)
         val currentUas = uas.value
-        for (i in 0..3) {
+        for (i in 0..4) {
             val resId = when (i) {
                 0 -> R.id.status0
                 1 -> R.id.status1
                 2 -> R.id.status2
-                else -> R.id.status3
+                3 -> R.id.status3
+                else -> R.id.status4
             }
             if (i < currentUas.size) {
                 val icon = if (currentUas[i].status != 0) currentUas[i].status else R.drawable.circle_white
@@ -2213,7 +2214,7 @@ class BaresipService: Service() {
                 notificationLayout.setViewVisibility(resId, View.INVISIBLE)
             }
         }
-        if (currentUas.size > 4)
+        if (currentUas.size > 5)
             notificationLayout.setViewVisibility(R.id.etc, View.VISIBLE)
         else
             notificationLayout.setViewVisibility(R.id.etc, View.INVISIBLE)
