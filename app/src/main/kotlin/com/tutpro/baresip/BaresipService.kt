@@ -143,7 +143,8 @@ class BaresipService: Service() {
     private var linkAddresses = mutableMapOf<String, String>()
     private var activeNetwork: Network? = null
     private val allNetworks = mutableSetOf<Network>()
-    private var lastLinkProperties = mutableMapOf<Network, LinkProperties>()
+    private val lastLinkProperties = mutableMapOf<Network, LinkProperties>()
+    private val lastNetworkCapabilities = mutableMapOf<Network, NetworkCapabilities>()
     private var hotSpotIsEnabled = false
     private var hotSpotAddresses = mapOf<String, String>()
     private var mediaPlayer: MediaPlayer? = null
@@ -223,11 +224,17 @@ class BaresipService: Service() {
                 Log.d(TAG, "Network $network is lost")
                 synchronized(allNetworks) { if (network in allNetworks) allNetworks.remove(network) }
                 synchronized(lastLinkProperties) { lastLinkProperties.remove(network) }
+                synchronized(lastNetworkCapabilities) { lastNetworkCapabilities.remove(network) }
                 if (isServiceRunning) updateNetwork()
             }
 
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 super.onCapabilitiesChanged(network, caps)
+                val sameCaps = synchronized(lastNetworkCapabilities) {
+                    Utils.networkCapabilitiesEqual(caps, lastNetworkCapabilities[network])
+                }
+                if (sameCaps) return
+                synchronized(lastNetworkCapabilities) { lastNetworkCapabilities[network] = caps }
                 Log.d(TAG, "Network $network caps changed: $caps")
                 synchronized(allNetworks) { if (network !in allNetworks) allNetworks.add(network) }
                 if (isServiceRunning) updateNetwork()
