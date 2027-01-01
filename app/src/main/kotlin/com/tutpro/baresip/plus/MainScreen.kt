@@ -3742,8 +3742,7 @@ fun callAction(ctx: Context, viewModel: ViewModel, uri: Uri?, action: String) {
                 uap = ua.uap
             }
             "tel" -> {
-                uriStr = uri.toString().replace("%2B", "+").replace("%20", "")
-                    .filterNot { setOf('-', ' ', '(', ')').contains(it) }
+                uriStr = Utils.cleanTelUri(uri.toString())
                 var account: Account? = null
                 for (a in Account.accounts())
                     if (a.telProvider != "") {

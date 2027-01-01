@@ -323,7 +323,7 @@ object Utils {
         for (p in parts)
             if (p.endsWith("-") || p.startsWith("-") || !Regex("^[-a-zA-Z0-9]+$").matches(p))
                 return false
-        return true
+        return !parts.last().all { it.isDigit() }
     }
 
     private fun checkPort(port: String): Boolean {
@@ -423,6 +423,15 @@ object Utils {
 
     fun isTelUri(uri: String): Boolean {
         return uri.startsWith("tel:") && isTelNumber(uri.substring(4))
+    }
+
+    fun cleanTelNumber(number: String): String {
+        return number.replace("%2B", "+").replace("%20", "")
+            .filterNot { setOf('-', ' ', '(', ')').contains(it) }
+    }
+
+    fun cleanTelUri(uri: String): String {
+        return "tel:" + cleanTelNumber(uri.substringAfter(":"))
     }
 
     fun isUssd(uri: String): Boolean {
