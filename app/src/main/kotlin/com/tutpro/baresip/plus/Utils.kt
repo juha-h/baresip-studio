@@ -32,6 +32,7 @@ import android.media.MediaPlayer
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -1890,6 +1891,57 @@ object Utils {
         if (p1.routes != p2.routes) return false
         return true
     }
+
+    fun networkCapabilitiesEqual(c1: NetworkCapabilities?, c2: NetworkCapabilities?): Boolean {
+        if (c1 === c2) return true
+        if (c1 == null || c2 == null) return false
+        for (t in networkTransports)
+            if (c1.hasTransport(t) != c2.hasTransport(t)) return false
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (!c1.capabilities.contentEquals(c2.capabilities)) return false
+            if (c1.hasTransport(NetworkCapabilities.TRANSPORT_USB) !=
+                c2.hasTransport(NetworkCapabilities.TRANSPORT_USB)) return false
+            if (Build.VERSION.SDK_INT >= 34 &&
+                c1.hasTransport(NetworkCapabilities.TRANSPORT_THREAD) !=
+                c2.hasTransport(NetworkCapabilities.TRANSPORT_THREAD)) return false
+            if (Build.VERSION.SDK_INT >= 35 &&
+                c1.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE) !=
+                c2.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE)) return false
+        }
+        else {
+            for (cap in legacyNetworkCapabilities)
+                if (c1.hasCapability(cap) != c2.hasCapability(cap)) return false
+            if (Build.VERSION.SDK_INT >= 30 &&
+                c1.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED) !=
+                c2.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
+                return false
+        }
+        return true
+    }
+
+    private val networkTransports = intArrayOf(
+        NetworkCapabilities.TRANSPORT_CELLULAR,
+        NetworkCapabilities.TRANSPORT_WIFI,
+        NetworkCapabilities.TRANSPORT_BLUETOOTH,
+        NetworkCapabilities.TRANSPORT_ETHERNET,
+        NetworkCapabilities.TRANSPORT_VPN,
+        NetworkCapabilities.TRANSPORT_WIFI_AWARE,
+        NetworkCapabilities.TRANSPORT_LOWPAN
+    )
+
+    private val legacyNetworkCapabilities = intArrayOf(
+        NetworkCapabilities.NET_CAPABILITY_INTERNET,
+        NetworkCapabilities.NET_CAPABILITY_VALIDATED,
+        NetworkCapabilities.NET_CAPABILITY_NOT_METERED,
+        NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING,
+        NetworkCapabilities.NET_CAPABILITY_FOREGROUND,
+        NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED,
+        NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL,
+        NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED,
+        NetworkCapabilities.NET_CAPABILITY_NOT_VPN,
+        NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED,
+        NetworkCapabilities.NET_CAPABILITY_TRUSTED
+    )
 
     object GregorianCalendarSerializer : KSerializer<GregorianCalendar> {
         override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("GregorianCalendar", PrimitiveKind.LONG)
