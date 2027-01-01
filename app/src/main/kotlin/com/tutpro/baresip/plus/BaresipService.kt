@@ -180,7 +180,13 @@ class BaresipService: Service() {
 
         am = getSystemService(AUDIO_SERVICE) as AudioManager
 
-        val ntUri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_NOTIFICATION)
+        val ntUri = try {
+            RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_NOTIFICATION)
+        } catch (e: SecurityException) {
+            // Samsung firmware may attempt to write Settings.System from this read call
+            Log.w(TAG, "Failed to get default notification ringtone URI: ${e.message}")
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        }
         nt = if (ntUri != null) RingtoneManager.getRingtone(this, ntUri) else null
 
         val ringtoneUriPref = Preferences(this).ringtoneUri
