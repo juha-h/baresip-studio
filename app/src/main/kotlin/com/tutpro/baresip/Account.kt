@@ -332,7 +332,7 @@ class Account(val accp: Long, virtualAor: String? = null) {
             val ud = au.split("@")
             return when (ud.size) {
                 1 -> Utils.checkUriUser(au)
-                2 -> Utils.checkUriUser(ud[0]) && Utils.checkDomain(ud[1])
+                2 -> Utils.checkUriUser(ud[0]) && (Utils.checkIpV4(ud[1]) || Utils.checkDomain(ud[1]))
                 else -> false
             }
         }

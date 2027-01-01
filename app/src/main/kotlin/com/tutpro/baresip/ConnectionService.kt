@@ -132,18 +132,50 @@ class ConnectionService : ConnectionService() {
         val onHoldCallp = rootExtras?.getLong("onHoldCallp", 0L).takeIf { it != 0L }
             ?: nestedExtras?.getLong("onHoldCallp") ?: 0L
 
-        val destination = request?.address?.encodedSchemeSpecificPart ?: ""
+        val address = request?.address?.toString() ?: ""
 
-        Log.d(TAG, "onCreateOutgoingConnection to $destination (uap=$uap)")
+        Log.d(TAG, "onCreateOutgoingConnection to $address (uap=$uap)")
+
+        val ua = UserAgent.ofUap(uap)
+        val sipUri = if (!pstnCall) {
+            val peerUri = when {
+                address.startsWith("tel:") -> Utils.cleanTelUri(address)
+                address.startsWith("sip:") -> address
+                Utils.isTelNumber(address) -> "tel:" + Utils.cleanTelNumber(address)
+                else -> address
+            }
+            val resolvedUri = when {
+                Utils.isTelUri(peerUri) -> when {
+                    ua != null && ua.account.isMobile -> peerUri
+                    ua != null -> Utils.telToSip(peerUri, ua.account)
+                    else -> peerUri
+                }
+                peerUri.startsWith("sip:") -> peerUri
+                ua != null -> Utils.uriComplete(peerUri, ua.account.aor)
+                else -> "sip:$peerUri"
+            }
+            if (!Utils.checkUri(resolvedUri)) {
+                Log.e(TAG, "Invalid outgoing URI: $address (resolved=$resolvedUri)")
+                return Connection.createFailedConnection(
+                    DisconnectCause(
+                        DisconnectCause.ERROR,
+                        null,
+                        String.format(getString(R.string.invalid_sip_or_tel_uri), address),
+                        "Invalid URI"
+                    )
+                )
+            }
+            resolvedUri
+        } else {
+            ""
+        }
 
         val connection = BaresipConnection(uap, 0L)
         pendingOutgoingConnection = connection
 
         connection.setAddress(request?.address, TelecomManager.PRESENTATION_ALLOWED)
 
-        val ua = UserAgent.ofUap(uap)
         if (ua != null) {
-            val address = request?.address?.toString() ?: ""
             val contactName = Utils.friendlyUri(this, address, ua.account)
             if (contactName != address)
                 connection.setCallerDisplayName(contactName, TelecomManager.PRESENTATION_ALLOWED)
@@ -158,27 +190,6 @@ class ConnectionService : ConnectionService() {
 
         if (!pstnCall) {
             connection.audioModeIsVoip = true
-            val addressStr = request?.address?.toString() ?: ""
-            val peerUri = if (addressStr.startsWith("tel:"))
-                addressStr
-            else if (Utils.isTelNumber(destination))
-                "tel:$destination"
-            else
-                destination
-            val sipUri = if (Utils.isTelUri(peerUri)) {
-                if (ua != null && ua.account.isMobile)
-                    peerUri
-                else if (ua != null)
-                    Utils.telToSip(peerUri, ua.account)
-                else
-                    if (destination.startsWith("sip:")) destination else "sip:$destination"
-            }
-            else {
-                if (ua != null)
-                    Utils.uriComplete(peerUri, ua.account.aor)
-                else
-                    if (destination.startsWith("sip:")) destination else "sip:$destination"
-            }
             if (BaresipService.isServiceRunning && BaresipService.isNativeReady)
                 BaresipService.instance?.runCall(uap, sipUri, conferenceCall, onHoldCallp)
             else {
