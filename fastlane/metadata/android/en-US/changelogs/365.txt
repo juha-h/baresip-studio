@@ -1,0 +1,4 @@
+- Improved connection service outgoing call destination URI handling
+- Fixed deleting of launch icon notification badge when all messages are read
+- Do not allow all digit account URI domains
+- Reduced network change related debug log noise
