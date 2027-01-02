@@ -120,7 +120,7 @@ private fun ChatsScreen(navController: NavController, account: Account) {
     LaunchedEffect(aor, refreshTrigger) {
         val serviceIntent = Intent(ctx, BaresipService::class.java)
         serviceIntent.action = "Clear Unread"
-        serviceIntent.putExtra("uap", account.accp)
+        serviceIntent.putExtra("uap", UserAgent.ofAor(aor)?.uap ?: 0L)
         try {
             ctx.startService(serviceIntent)
         } catch (e: Exception) {

@@ -165,7 +165,7 @@ private fun ChatScreen(
         Log.d(TAG, "Reloading messages for $aor peer $peerUri")
         val serviceIntent = Intent(ctx, BaresipService::class.java)
         serviceIntent.action = "Clear Unread"
-        serviceIntent.putExtra("uap", account.accp)
+        serviceIntent.putExtra("uap", UserAgent.ofAor(aor)?.uap ?: 0L)
         serviceIntent.putExtra("peer", peerUri)
         try {
             ctx.startService(serviceIntent)

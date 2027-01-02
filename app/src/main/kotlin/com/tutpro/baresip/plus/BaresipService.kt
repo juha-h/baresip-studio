@@ -2197,6 +2197,7 @@ class BaresipService: Service() {
     }
 
     private fun createNotificationChannels() {
+        nm.deleteNotificationChannel("com.tutpro.baresip.plus.low")
         val lowChannel = NotificationChannel(
             LOW_CHANNEL_ID, "No sound, no vibrate",
             NotificationManager.IMPORTANCE_LOW
